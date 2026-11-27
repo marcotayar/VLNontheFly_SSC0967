@@ -1,0 +1,25 @@
+lidar_planner:
+  ros__parameters:
+    blind_m: 0.5
+    ray_limit_m: 6.0
+    sensor_limit_m: 40.0
+    native_fov_min_deg: -7.0
+    native_fov_max_deg: 52.0
+    sensor_timeout_s: 0.5
+    max_goal_m: 3.0
+    goal_tolerance_m: 0.15
+    settle_timeout_s: 3.0
+    max_tracking_error_m: 0.5
+    resolution_m: 0.2
+    clearance_m: 0.12
+    body_diagonal_m: 0.45
+    free_memory_s: 3.0
+    optimization/lambda_smooth: 1.0
+    optimization/lambda_collision: 0.5
+    optimization/lambda_feasibility: 0.1
+    optimization/lambda_fitness: 1.0
+    optimization/dist0: 0.4
+    optimization/swarm_clearance: 0.5
+    optimization/max_vel: 0.3
+    optimization/max_acc: 0.5
+    optimization/order: 3

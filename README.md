@@ -1,232 +1,189 @@
 <div align="center">
 
-# VLN on the Fly
+# VLN on the Fly — SSC0967
 
-### An Onboard Vision-Language Navigation Stack for Aerial Robots
+### Embedded Vision-Language Navigation on the MIRA quadrotor
 
-Marco S. Tayar\*, Felipe Tommaselli\*, Gianluca Capezutto\*, Pedro Antonio Rabelo Saraiva\*,
-Pedro H. V. de Freitas, Lucas Kido, Guilherme Sonego, Ricardo V. Godoy, Marcelo Becker
+**SSC0967 - Inteligência Artificial Embarcada (2026)** · University of São Paulo (USP)
 
-University of São Paulo (USP), Brazil · \*Equal contribution
+Based on *VLN on the Fly: An Onboard Vision-Language Navigation Stack for Aerial Robots* (IMAV 2026)
 
 [![Project Page](https://img.shields.io/badge/Project-Page-2b9bff)](https://vln-on-the-fly.github.io/)
-[![IMAV 2026](https://img.shields.io/badge/IMAV%202026-Accepted-2ea44f)](https://vln-on-the-fly.github.io/)
+[![Paper](https://img.shields.io/badge/Paper-PDF-b31b1b)](https://vln-on-the-fly.github.io/assets/paper.pdf)
 [![ROS 2 Humble](https://img.shields.io/badge/ROS%202-Humble-22314E)](https://docs.ros.org/en/humble/)
-
-**🎉 Accepted at the International Micro Air Vehicle Conference (IMAV) 2026.**
-
-[**🌐 Project page**](https://vln-on-the-fly.github.io/) &nbsp;·&nbsp; **📄 Paper** *(with the IMAV 2026 proceedings)*
 
 </div>
 
 ---
 
-> ⚠️ **Research prototype flown on real hardware.** This stack drives a quadrotor with props on. A finite-state safety layer gates every goal and trajectory, but you should read each package's README and understand the launch parameters before any autonomous flight, and validate sensor time-synchronization first.
+## Project
 
-<video src="https://github.com/peDrontonio/VLNontheFly/raw/main/media/VLN.mp4" controls width="100%"></video>
+VLN on the Fly is an onboard, decoupled vision-language navigation (VLN) stack for aerial robots. Given an instruction such as *"go to the trash bin"*, it grounds the named object in the camera image, turns it into a 3D goal and plans a collision-aware trajectory to it. All computation runs on the drone. The stages stay separate (grounding, planning, control) so each one can be inspected, and a failure can be attributed to one of them.
 
-## Overview
+The paper evaluated the stack on **MIRA**, an open-source micro-UAV for indoor research, using a RealSense D435i RGB-D camera and OptiTrack motion capture. Both were simplifying assumptions: the paper lists external odometry and depth-camera range as its main limitations. This project removes both. It runs the same method on MIRA's current onboard sensing, a Livox Mid-360 lidar with FAST-LIO2 odometry and a monocular front camera, so it no longer needs a depth camera or a motion-capture room.
 
-Vision-language models (VLMs) have unlocked open-vocabulary, instruction-following navigation on many robot embodiments, but aerial robots have mostly been left out, because limited onboard compute, hierarchical-integration complexity, and safety concerns get in the way. **VLN on the Fly** is a fully onboard, decoupled VLN stack for micro air vehicles:
+| | Paper | This project |
+|---|---|---|
+| Platform | MIRA, Jetson Orin NX, Pixhawk 6C | MIRA, Jetson Orin, Pixhawk |
+| Localization | OptiTrack fused by PX4 EKF2 | FAST-LIO2 (Livox Mid-360 + Pixhawk IMU) |
+| Camera | RealSense D435i, RGB + depth | Monocular front camera, RGB |
+| Goal depth | Median aligned depth in the selected cell | Lidar points projected into the selected cell |
+| Planner map | Depth image | Lidar point cloud with ray clearing |
 
-- a **quantized VLM** grounds a natural-language instruction to a coarse image region,
-- a **fast B-spline planner** turns that region into a collision-aware 3D trajectory over an onboard occupancy map, and
-- a **pretrained cross-platform RL policy** tracks it directly to motor commands,
-
-with a lightweight **finite-state-machine safety layer** validating and gating every stage. The decoupled design keeps grounding, planning, and control observable and independently inspectable, so failures can be attributed to a single stage rather than hidden inside an end-to-end policy.
-
-## Highlights
-
-| | |
-|---|---|
-| **0.87** | success rate (13 / 15 flights) |
-| **5.72 cm** | mean goal error |
-| **0.79 s** | median onboard VLM query (Jetson Orin NX) |
-| **100%** | onboard compute, no offboard inference |
-
-We deploy the full stack on a real UAV across **15 open-volume flights** across three everyday referents, and validate obstacle avoidance in **6 additional cluttered-environment trials** with collision-free trajectory tracking and safe perception gating.
-
-## Pipeline
+## Method
 
 ```mermaid
 flowchart LR
-    subgraph LOC["Localization"]
-        OT["OptiTrack MoCap"] --> EKF["PX4 EKF2 Fused State"]
-    end
-
-    subgraph PER["Onboard Perception"]
-        RS["RealSense D435i"] --> RGB["RGB"]
-        RS --> DEPTH["Depth"]
-        INSTR["'Go to the blue chair'"] --> VLM["Qwen-3.5-2B VLM"]
-        RGB --> VLM
-        VLM --> GP["Goal Projection"]
-        DEPTH --> GP
-        GP --> GOAL["3D Goal"]
-    end
-
-    EKF -- "Odometry / Pose" --> GP
-    EKF -- "Pose" --> EGO
-
-    GOAL --> SAFE["Feasibility / Safety Layer"]
-    SAFE --> EGO["EGO-Planner (B-spline Trajectory)"]
-    EGO -- "Setpoints" --> RAPTOR["RAPTOR Policy"]
-    RAPTOR --> MOT["Motor RPMs"]
+    CAM["Front camera<br/>(rectified RGB)"] --> VLM["Qwen3.5-2B INT4<br/>TensorRT Edge-LLM"]
+    INSTR["'go to the trash bin'"] --> VLM
+    VLM -- "3×3 cell" --> GATE["Region gate"]
+    LIDAR["Livox Mid-360"] --> LIO["FAST-LIO2"]
+    LIO -- "registered scan" --> GATE
+    LIO -- "odometry" --> EGO
+    LIO -- "registered scan" --> EGO
+    TF["MIRA calibration TFs"] --> GATE
+    GATE -- "/vln/goal" --> EGO["EGO-Planner<br/>(lidar map)"]
+    EGO -- "/vln/pos_cmd" --> OUT["PositionCommand"]
 ```
 
-A single world-frame goal flows downstream through three replaceable stages, each checked by the safety layer before it is allowed to act:
+1. **Coarse grid grounding.** A Qwen3.5-2B model quantized to INT4 receives the rectified front image and the instruction. It returns one of nine regions of a 3×3 grid with a confidence, or `NONE` if the object is not visible. The grid exists only in the prompt and is not drawn on the image. As in the paper, the model is queried at 0.5 Hz, and each answer keeps the timestamp of the image it saw.
+2. **Goal from lidar.** The paper took the median depth of the selected cell from the RGB-D camera. Here the registered lidar scan closest to the image timestamp is projected into the camera through MIRA's calibration TFs and the rectified intrinsics. Where several points land on one pixel, the nearest one is kept, so a wall behind the object cannot win. The median of the remaining points in the cell gives the 3D target. The goal is placed a standoff distance short of the target, at the current flight altitude.
+3. **Safety gate.** As in the paper, a goal is published only after three consecutive answers select the same cell above the confidence threshold. One goal stays active until the planner reports `reached`, `rejected` or `failed`. The gate holds instead of guessing when the answer is stale, when calibration or TF is missing, or when the cell has too few lidar points.
+4. **3D planning.** EGO-Planner's B-spline optimizer and A* search plan a dynamically feasible trajectory. The map is built from the lidar instead of a depth image: each ray clears free space and unknown space counts as occupied. The planner rejects goals on occupied or unknown cells, replans when new obstacles cut the path, and stops the command stream when lidar or odometry goes stale. Its output is `quadrotor_msgs/PositionCommand` in the `odom` frame.
 
-1. **Grounding.** [`edgellm_vlm_ros`](./edgellm_vlm_ros) runs an INT4-quantized Qwen-3.5-2B over the live RGB stream and instruction, selecting a cell on a coarse 3×3 grid (or `STOP`) instead of free-form pixel coordinates. The cell is back-projected to a 3D point with aligned depth and camera intrinsics, then validated against the safe flight volume. Grounding at the cell level, rather than a single pixel, keeps the depth read-out valid and boundary-robust (a single pixel is invalid in 76 to 94% of frames).
-2. **Planning.** [`ego-planner-swarm`](./ego-planner-swarm) (EGO-Planner) builds a local occupancy map from depth + pose and returns a collision-aware, dynamically feasible B-spline trajectory toward the goal, replanning continuously.
-3. **Control.** RAPTOR, a small pretrained recurrent policy running on the Pixhawk, tracks the planner's position setpoints directly to motor commands, replacing the conventional position/attitude controller cascade with a single learned stage that transfers zero-shot across airframes.
+## Repository layout
 
-## Results
+| Path | Contents |
+|---|---|
+| `mira_vln/` | VLM region inference, lidar projection gate, launch files and configuration (MIT) |
+| `mira_vln_ego/` | EGO-Planner core with a lidar occupancy map (GPL-3.0) |
+| `media/` | Flight video from the paper |
 
-Real-flight evaluation on a quadrotor with a Jetson Orin NX, Intel RealSense D435i, and Pixhawk 6C, over 15 flights from the same take-off pose, 5 per referent:
+The packages build as an overlay on MIRA's onboard ROS 2 workspace, which provides the sensor drivers, FAST-LIO2, the calibration TFs and `quadrotor_msgs`. None of MIRA's existing flight nodes subscribe to the VLN topics.
 
-| Referent | Runs | Success ↑ | Goal err. (cm) ↓ | Track err. (cm) ↓ | Avg. GPU (%) |
-|---|---:|---:|---:|---:|---:|
-| Trash bin | 5 | 1.00 | 0.00 | 34.96 | 42.2 |
-| Chair | 5 | 0.80 | 10.07 | 26.13 | 37.3 |
-| Fire extinguisher | 5 | 0.80 | 7.08 | 37.64 | 38.4 |
-| **Overall** | **15** | **0.87** | **5.72** | **32.91** | **39.3** |
+## Requirements
 
-Onboard VLM grounding latency on the Jetson Orin NX (N = 1865 queries):
+- Jetson Orin (sm_87) with Ubuntu 22.04 and ROS 2 Humble
+- MIRA's onboard workspace, built, with `livox_ros_driver2`, `fast_lio`, `lio_bringup`, `camera_publisher` and `quadrotor_msgs`
+- Micro XRCE-DDS Agent 2.4.3, which reads the Pixhawk IMU used by FAST-LIO2
+- A [TensorRT Edge-LLM](https://github.com/NVIDIA/TensorRT-Edge-LLM) build, plus Qwen3.5-2B INT4 language and visual engines built on the same device
 
-| Stage | Median | 95th pct. | Max |
-|---|---:|---:|---:|
-| Time-to-first-token | 0.60 s | 0.66 s | 0.72 s |
-| Total inference | 0.79 s | 0.88 s | 1.12 s |
+## Build
 
-In the cluttered trials, the same stack (without changes) produced collision-free trajectories toward the referent, and the goal-validation interface degraded to a safe no-commit rather than an unsafe approach when grounding was uncertain. Full experimental setup, qualitative grounding/planning figures, ablations, and failure attribution are on the [project page](https://vln-on-the-fly.github.io/) and in the paper.
+`$MIRA_WS` is the path of MIRA's onboard workspace.
 
-## Repository Layout
+1. Create an overlay workspace with this repository:
 
-This repository doubles as a `colcon` workspace root, so packages live directly under it rather than in a nested `src/`.
+   ```bash
+   mkdir -p ~/vln_ws/src && cd ~/vln_ws/src
+   git clone https://github.com/marcotayar/VLNontheFly_SSC0967.git
+   ```
 
-| Path | ROS 2 package(s) | Role | Flown? |
+2. Build it on top of MIRA's workspace, with the VLM node enabled:
+
+   ```bash
+   cd ~/vln_ws
+   source /opt/ros/humble/setup.bash && source $MIRA_WS/install/setup.bash
+   colcon build --cmake-args \
+     -DMIRA_VLN_BUILD_INFERENCE=ON \
+     -DEDGELLM_SOURCE_DIR=/path/to/TensorRT-Edge-LLM \
+     -DEDGELLM_BUILD_DIR=/path/to/TensorRT-Edge-LLM/build \
+     -DTRT_PACKAGE_DIR=/path/to/TensorRT
+   ```
+
+   Without `-DMIRA_VLN_BUILD_INFERENCE=ON`, only the gate and the planner are built.
+
+## Run
+
+Source the overlay in every terminal:
+
+```bash
+source /opt/ros/humble/setup.bash && source $MIRA_WS/install/setup.bash && source ~/vln_ws/install/setup.bash
+```
+
+1. Start the Pixhawk bridge:
+
+   ```bash
+   MicroXRCEAgent serial --dev /dev/ttyTHS1 -b 921600
+   ```
+
+2. Start the lidar driver and the lidar TFs:
+
+   ```bash
+   ros2 launch lio_bringup sensors.launch.py
+   ```
+
+3. Start FAST-LIO2:
+
+   ```bash
+   ros2 launch lio_bringup lio.launch.py
+   ```
+
+4. Start the front camera and its TFs:
+
+   ```bash
+   ros2 launch camera_publisher front_camera.launch.py
+   ```
+
+5. Start VLN with the target object:
+
+   ```bash
+   ros2 launch mira_vln vln.launch.py target_object:='trash bin' \
+     engine_dir:=/path/to/engines/llm \
+     multimodal_engine_dir:=/path/to/engines/visual \
+     plugin_path:=/path/to/libNvInfer_edgellm_plugin.so
+   ```
+
+`ros2 launch mira_vln lidar_planner.launch.py` starts only the planner.
+
+## Interfaces
+
+| Topic | Type | Content |
+|---|---|---|
+| `/region_inference/result` | `std_msgs/String` | VLM answer as JSON: grid cell, confidence and source image timestamp |
+| `/region_gate/status` | `std_msgs/String` | Reason a goal was held, such as `insufficient_lidar_support` or `no_confident_region` |
+| `/vln/goal` | `geometry_msgs/PoseStamped` | 3D goal in `odom` |
+| `/vln/goal_status` | `std_msgs/String` | `accepted`, `reached`, `rejected:<reason>` or `failed:<reason>` |
+| `/vln/pos_cmd` | `quadrotor_msgs/PositionCommand` | Trajectory setpoints in `odom` |
+
+Parameters are in `mira_vln/config/`: `inference.yaml`, `region_gate.yaml` and `lidar_planner.yaml`.
+
+## Control
+
+In this project, `/vln/pos_cmd` is not sent to the flight controller. The stack is evaluated with the drone held by hand and the propellers removed. For flight, the commands are meant to reach PX4 offboard through MIRA's PositionCommand-to-PX4 converter in local-FLU mode.
+
+## Paper results
+
+15 onboard flights in a controlled indoor volume, five per referent, all computation onboard a Jetson Orin NX:
+
+| Referent | Success rate | Goal error (cm) | Tracking error (cm) |
 |---|---|---|---|
-| [`edgellm_vlm_ros`](./edgellm_vlm_ros) | `edgellm_vlm_ros` | TensorRT Edge-LLM VLM inference (point/region/primitive/supervised modes), goal gates, safety supervisor | ✅ `region` mode |
-| [`ego-planner-swarm`](./ego-planner-swarm) | `ego_planner`, `plan_env`, `bspline_opt`, `path_searching`, `traj_utils`, `quadrotor_msgs` | EGO-Planner B-spline trajectory generation, occupancy mapping, `raptor_path_tracker.py` bridge to PX4 EXTERNAL mode | ✅ |
-| [`planner_wrapper`](./planner_wrapper) | `planner` | The `ego_raptor` flight pipeline: odometry conversion, `pos_cmd` → Raptor bridge, goal remapping. Also hosts the experimental NavDP / iPlanner wrappers. | ✅ `ego_raptor` only |
-| [`vio_bridge`](./vio_bridge) | `vio_bridge` | OptiTrack pose bridge into the PX4 EKF, plus the VIO path toward onboard localization | ✅ OptiTrack only |
-| [`depth_estimator`](./depth_estimator) | `depth_estimator` | Monocular depth (Depth Anything V2) wrapper, alternative to RealSense stereo depth | ⚠️ never flown |
-| [`mobile_flight`](./mobile_flight) | `mobile_gazebo`, `mobile_msgs` | PX4 offboard velocity control, Gazebo SITL simulation stack | ⚠️ simulation only |
-| [`realsense-ros`](./realsense-ros) | `realsense2_camera` | Intel RealSense D435i driver. **A modified fork** — adds the camera-mount static TF the goal projection relies on; see [`docs/DEPENDENCIES.md`](./docs/DEPENDENCIES.md) | ✅ |
-| [`tests`](./tests) | — | Every unit test in the workspace: `pytest tests/` | — |
-| [`docs`](./docs) | — | Install, dependencies, testing, hardware bring-up, flight runbooks | — |
+| Trash bin | 1.00 | 0.00 | 34.96 |
+| Chair | 0.80 | 10.07 | 26.13 |
+| Fire extinguisher | 0.80 | 7.08 | 37.64 |
+| **Overall** | **0.87** | **5.72** | **32.91** |
 
-`px4_msgs` and the NavDP depth backbone are **fetched, not vendored** — see
-[`third_party.repos`](./third_party.repos). Full validated-vs-experimental
-breakdown, including which components have never run at all, is in
-[`docs/README.md`](./docs/README.md).
+- **VLM latency:** median 0.79 s per query (95th percentile 0.88 s), enough for the 0.5 Hz query rate.
+- **Grid choice:** the 3×3 grid gave a valid goal in every logged frame with lower jitter than 5×5. A single pixel gave valid depth in only about 15% of frames.
+- **Clutter:** in 6 additional flights with obstacles, 3 reached the target collision-free, 1 avoided the obstacles but stopped just outside the success radius, and in 2 the safety layer never released a goal, so the drone did not move.
 
-## Hardware
-
-The validated setup is:
-
-- Quadrotor airframe with a **Pixhawk 6C** flight controller running **PX4**
-- **Jetson Orin NX** onboard computer (runs the quantized VLM, planner, and safety layer)
-- **Intel RealSense D435i** RGB-D camera
-- **OptiTrack PrimeX 41** motion-capture system for pose (current validation setup only; see the paper's Limitations and [`vio_bridge`](./vio_bridge) for the onboard-localization path)
-
-## Installation
-
-### Prerequisites
-
-- Ubuntu 22.04 with **ROS 2 Humble**, plus `python3-vcstool`
-- [PX4](https://px4.io/) firmware on the flight controller, with the Micro XRCE-DDS agent for ROS 2 ⟷ PX4 bridging
-- Intel RealSense SDK (`librealsense2`) **2.56.6** for [`realsense-ros`](./realsense-ros)
-- A **TensorRT Edge-LLM** build for the quantized Qwen-3.5-2B engine used by `edgellm_vlm_ros`
-- Python packages for `depth_estimator` (optional, only if using monocular depth instead of the D435i's stereo depth):
-
-  ```bash
-  pip install torch torchvision --index-url https://download.pytorch.org/whl/cu118
-  pip install transformers accelerate pillow opencv-python-headless
-  ```
-
-### Build
-
-```bash
-git clone https://github.com/peDrontonio/VLNontheFly.git
-cd VLNontheFly
-
-# fetch the third-party sources that are pinned rather than vendored
-# (px4_msgs, and the NavDP depth backbone). Not optional.
-vcs import < third_party.repos
-
-source /opt/ros/humble/setup.bash
-source /home/orin/ros2_ws/install/setup.bash   # your PX4 / Micro-XRCE-DDS workspace, if separate
-
-# Camera, planner, and PX4 bridge
-colcon build --packages-select \
-  realsense2_camera plan_env ego_planner planner
-
-# VLM package, built separately so its TensorRT options don't leak into other packages
-colcon build --packages-select edgellm_vlm_ros \
-  --cmake-args \
-    -DEDGELLM_VLM_ENABLE_EDGELLM=ON \
-    -DEDGELLM_SOURCE_DIR=/path/to/TensorRT-Edge-LLM \
-    -DEDGELLM_BUILD_DIR=/path/to/TensorRT-Edge-LLM/build \
-    -DTRT_PACKAGE_DIR=/usr
-
-source install/setup.bash
-```
-
-## Running the Stack
-
-Bring the stack up in stages, always with props off, disarmed, and PX4 `EXTERNAL` inactive first. The production launch is:
-
-```bash
-ros2 launch planner ego_raptor.launch.py \
-  start_planner:=true \
-  with_xrce:=true \
-  with_optitrack:=true \
-  with_realsense:=true \
-  with_relative_goal:=true \
-  set_external:=false
-```
-
-followed by the VLM in observation mode:
-
-```bash
-ros2 launch edgellm_vlm_ros d435i_vlm.launch.py \
-  prompt_mode:=region \
-  enable_region_gate:=true \
-  region_gate_params_file:=install/edgellm_vlm_ros/share/edgellm_vlm_ros/config/region_gate.yaml
-```
-
-See each package's own README ([`edgellm_vlm_ros`](./edgellm_vlm_ros/README.md), [`mobile_flight`](./mobile_flight/README.md), [`depth_estimator`](./depth_estimator/README.md)) for mode-specific details, parameters, and simulation-only workflows. Validate RGB/depth/pose synchronization and the safety-gate behavior before enabling autonomous, VLM-triggered flight.
-
-## Testing
-
-```bash
-pytest tests/        # 45 unit tests, no hardware, no weights
-```
-
-That is the first rung of a ladder that ends at a real flight.
-[`docs/TESTING.md`](./docs/TESTING.md) has every rung and its pass criteria,
-[`docs/HARDWARE_BRINGUP.md`](./docs/HARDWARE_BRINGUP.md) is the staged
-props-off bring-up plan, and [`docs/RUNBOOK_FIG8.md`](./docs/RUNBOOK_FIG8.md)
-is the step-by-step flight runbook including abort criteria.
+<video src="media/VLN.mp4" controls width="100%"></video>
 
 ## Citation
 
 ```bibtex
 @inproceedings{tayar2026vlnonthefly,
-  title       = {{VLN} on the Fly: An Onboard Vision-Language Navigation Stack for Aerial Robots},
-  author      = {Tayar, Marco S. and Tommaselli, Felipe and Capezutto, Gianluca and
-                 Saraiva, Pedro Antonio Rabelo and de Freitas, Pedro H. V. and Kido, Lucas and
-                 Sonego, Guilherme and Godoy, Ricardo V. and Becker, Marcelo},
-  booktitle   = {International Micro Air Vehicle Conference and Competition (IMAV)},
-  year        = {2026},
-  institution = {University of S\~{a}o Paulo (USP), Brazil}
+  title     = {{VLN} on the Fly: An Onboard Vision-Language Navigation Stack for Aerial Robots},
+  author    = {Tayar, Marco S. and Tommaselli, Felipe and Capezzuto, Gianluca and
+               Saraiva, Pedro Antonio Rabelo and de Freitas, Pedro H. V. and Kido, Lucas and
+               Sonego, Guilherme and Godoy, Ricardo V. and Becker, Marcelo},
+  booktitle = {International Micro Air Vehicle Conference (IMAV)},
+  year      = {2026}
 }
 ```
 
-## License
-
-TBD.
+MIRA: L. K. de Oliveira, F. A. G. Tommaselli, J. A. Marsicano, M. S. Tayar, P. A. R. Saraiva, R. V. Godoy and M. Becker, *MIRA: A Modular Open-Source Micro-UAV for Indoor Research*, 2026.
 
 ## Acknowledgments
 
-This stack builds on [EGO-Planner](https://github.com/ZJU-FAST-Lab/ego-planner-swarm), the RAPTOR foundation control policy, Qwen for open-vocabulary grounding, PX4, and the Intel RealSense ROS 2 driver. Supported in part by FAPESP (grants #2025/20858-7, #2025/22381-3), CNPq (grant 308092/2020-1), and Petrobras.
+Builds on [EGO-Planner](https://github.com/ZJU-FAST-Lab/ego-planner-swarm), [FAST-LIO2](https://github.com/hku-mars/FAST_LIO), [Qwen](https://github.com/QwenLM), [TensorRT Edge-LLM](https://github.com/NVIDIA/TensorRT-Edge-LLM) and [PX4](https://px4.io). Supported in part by the São Paulo Research Foundation (FAPESP), grants #2025/20858-7 and #2025/22381-3; the Conselho Nacional de Desenvolvimento Científico e Tecnológico (CNPq), grant 308092/2020-1; and Petrobras, using resources from the R&D clause of the ANP, in partnership with the University of São Paulo and FAFQ.

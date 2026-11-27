@@ -1,0 +1,8 @@
+region_inference:
+  ros__parameters:
+    image_topic: /front_camera/rect/image_rect
+    max_rate_hz: 0.5
+    target_object: ''
+    engine_dir: ''
+    multimodal_engine_dir: ''
+    plugin_path: ''

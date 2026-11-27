@@ -1,0 +1,15 @@
+region_gate:
+  ros__parameters:
+    world_frame: odom
+    body_frame: base_link
+    camera_frame: front_camera_optical_frame
+    accumulation_s: 0.0
+    scan_tolerance_s: 0.12
+    max_result_age_s: 3.0
+    min_pixels: 5
+    min_confidence: 0.5
+    consistency_required: 3
+    min_depth_m: 0.25
+    max_depth_m: 4.0
+    standoff_m: 0.8
+    max_goal_distance_m: 1.5

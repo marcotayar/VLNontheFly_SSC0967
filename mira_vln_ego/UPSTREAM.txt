@@ -1,0 +1,12 @@
+Vendored source: https://github.com/marcotayar/VLNontheFly_SSC0967
+Commit: e3842650616cfdf0c3500ba52be5bae70d6f6af4
+Subtree: src/planner of the EGO-Swarm tree in that fork (package directories preserved under vendor/)
+License: the EGO-Swarm GNU GPL version 3, included here as LICENSE.
+EGO-Swarm: https://github.com/ZJU-FAST-Lab/ego-planner-swarm
+
+The single-vehicle integration uses the original rebound optimizer, knot/derivative routines,
+A* search, and polynomial initializer. The unused moving-object predictor API is removed;
+the optimizer fixes terminal controls for a stopped goal. A* uses a contiguous node pool
+and symmetric index rounding. The reference room-specific
+FSM, depth projection, simulator, message packages and vehicle bridge are not installed.
+The lidar grid, goal lifecycle, collision checks, and trajectory sampler are local code.
