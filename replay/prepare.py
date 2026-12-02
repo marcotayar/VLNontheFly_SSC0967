@@ -8,7 +8,7 @@ from PIL import Image
 from scipy.spatial.transform import Rotation
 root=Path(__file__).resolve().parents[1];sys.path.insert(0,str(root/'mira_vln/scripts'))
 from projection import rotation
-rows=list(map(json.loads,(root/'data/replay/pilot/manifest.jsonl').read_text().splitlines())); dirs=root/'data/replay/pilot/frames';dirs.mkdir(exist_ok=True)
+manifest=Path(sys.argv[1]) if len(sys.argv)>1 else root/'data/replay/pilot/manifest.jsonl';rows=list(map(json.loads,manifest.read_text().splitlines())); dirs=Path(sys.argv[2]) if len(sys.argv)>2 else root/'data/replay/pilot/frames';dirs.mkdir(parents=True,exist_ok=True)
 E=np.array([[0,1,0],[1,0,0],[0,0,-1]]); A=np.array([[0,0,1],[1,0,0],[0,1,0]]); B=np.diag([1,-1,-1]); anchor={}
 for row in rows:
  env,traj,t=row['environment'],row['trajectory'],row['frame']; base=f'{env}/Data_easy/{traj}'; folder=root/'data/tartanair/raw'/env/'Data_easy';key=(env,traj)

@@ -7,10 +7,10 @@ from transformers import AutoModelForImageTextToText,AutoProcessor,BitsAndBytesC
 root=Path('/workspace');sys.path.insert(0,str(root/'mira_vln/scripts'));from projection import parse_region_response,decision
 sys.path.insert(0,str(root/'ablation'));from run import SYSTEM
 variant=sys.argv[1]; variants={'2b-fp16':('Qwen/Qwen3.5-2B','15852e8c16360a2fea060d615a32b45270f8a8fc',False),'4b-int4':('Qwen/Qwen3.5-4B','851bf6e806efd8d0a36b00ddf55e13ccb7b8cd0a',True)}
-name,revision,quant=variants[variant];rows=list(map(json.loads,(root/'data/replay/pilot/manifest.jsonl').read_text().splitlines()));processor=AutoProcessor.from_pretrained(name,revision=revision)
+name,revision,quant=variants[variant];manifest=Path(sys.argv[2]) if len(sys.argv)>2 else root/'data/replay/pilot/manifest.jsonl';rows=list(map(json.loads,manifest.read_text().splitlines()));processor=AutoProcessor.from_pretrained(name,revision=revision)
 kwargs={'torch_dtype':torch.float16,'device_map':{'':0},'revision':revision}
 if quant:kwargs['quantization_config']=BitsAndBytesConfig(load_in_4bit=True,bnb_4bit_quant_type='nf4',bnb_4bit_compute_dtype=torch.float16)
-model=AutoModelForImageTextToText.from_pretrained(name,**kwargs).eval();out=root/'ablation/results'/f'replay-sample-{variant}.jsonl'
+model=AutoModelForImageTextToText.from_pretrained(name,**kwargs).eval();out=Path(sys.argv[3]) if len(sys.argv)>3 else root/'ablation/results'/f'replay-sample-{variant}.jsonl'
 with out.open('x') as f:
  f.write(json.dumps({'type':'metadata','variant':variant,'model':name,'revision':revision,'gpu':torch.cuda.get_device_name(0),'transformers':transformers.__version__,'sampling':{'temperature':0.5,'top_p':0.9,'top_k':40,'max_new_tokens':48},'warning':'desktop, not TensorRT; single pass; no warmup; confidence uncalibrated'})+'\n');f.flush()
  for row in rows:

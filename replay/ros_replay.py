@@ -14,7 +14,7 @@ sys.path.insert(0,'/workspace/mira_vln/scripts')
 from region_gate import RegionGate
 from projection import surface,decision
 ROOT=Path('/workspace'); seq=sys.argv[1]; output_name=sys.argv[2] if len(sys.argv)>2 else seq; predictions=Path(sys.argv[3]) if len(sys.argv)>3 else ROOT/'ablation/results/replay-sequences-2b-int4.jsonl'; root=ROOT/'data/replay/pilot'; dest=ROOT/'data/replay/results'/output_name;dest.mkdir(parents=True,exist_ok=True)
-rows=[r for r in map(json.loads,(root/'manifest.jsonl').read_text().splitlines()) if r['environment']==seq]
+manifest=Path(sys.argv[4]) if len(sys.argv)>4 else root/'manifest.jsonl';frame_dir=Path(sys.argv[5]) if len(sys.argv)>5 else root/'frames';rows=[r for r in map(json.loads,manifest.read_text().splitlines()) if r['environment']==seq]
 preds={p['id']:p for p in map(json.loads,predictions.read_text().splitlines()) if p['type']=='prediction'}
 log=open(dest/'planner.log','w');planner=subprocess.Popen(['ros2','launch','mira_vln','lidar_planner.launch.py'],stdout=log,stderr=subprocess.STDOUT)
 rclpy.init();gate=RegionGate();node=Node('tartanair_replay');cam_pub=node.create_publisher(CameraInfo,'/front_camera/rect/camera_info',qos_profile_sensor_data);cloud_pub=node.create_publisher(PointCloud2,'/cloud_registered',qos_profile_sensor_data);odom_pub=node.create_publisher(Odometry,'/lio/odometry',qos_profile_sensor_data);pred_pub=node.create_publisher(String,'/region_inference/result',10)
@@ -31,7 +31,7 @@ def spin(seconds):
  end=time.monotonic()+seconds
  while time.monotonic()<end:rclpy.spin_once(node,timeout_sec=.005);rclpy.spin_once(gate,timeout_sec=.005)
 def send_frame(row,pred):
- data=np.load(root/'frames'/(row['id']+'.npz'));pos=data['position'];cloud=data['cloud'];qs=(data['camera_q'],data['body_q']); stamp=node.get_clock().now().to_msg();tfmsgs=[]
+ data=np.load(frame_dir/(row['id']+'.npz'));pos=data['position'];cloud=data['cloud'];qs=(data['camera_q'],data['body_q']); stamp=node.get_clock().now().to_msg();tfmsgs=[]
  for name,q in zip(('front_camera_optical_frame','base_link'),qs):
   t=TransformStamped();t.header.frame_id='odom';t.child_frame_id=name;t.header.stamp=stamp;t.transform.translation.x=float(pos[0]);t.transform.translation.y=float(pos[1]);t.transform.translation.z=float(pos[2]);t.transform.rotation.x=float(q[0]);t.transform.rotation.y=float(q[1]);t.transform.rotation.z=float(q[2]);t.transform.rotation.w=float(q[3]);tfmsgs.append(t)
  tf.sendTransform(tfmsgs)
