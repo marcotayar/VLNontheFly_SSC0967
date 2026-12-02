@@ -5,3 +5,18 @@ __pycache__/
 *.pyc
 *.engine
 *.onnx
+
+# Local experiment output
+ablation/results/
+__pycache__/
+
+data/
+
+# Local visualizations and model outputs derived from datasets
+review/*.jpg
+review/*.png
+review/*-results.json
+review/*-predictions.json
+review/sam_masks/
+review/held_samples/
+review/tartanair-offline-geometry.json

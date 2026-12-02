@@ -1,0 +1,1 @@
+{"id":"video-frame-10s", "image":"frame.jpg", "target":"orange trash bin", "expected_regions":["BOTTOM-LEFT", "BOTTOM-CENTER"]}

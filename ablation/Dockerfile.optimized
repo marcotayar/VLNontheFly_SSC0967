@@ -1,0 +1,6 @@
+FROM vln-ablation:local
+RUN pip install --no-cache-dir --no-deps fla-core==0.6.0 && \
+    pip install --no-cache-dir --no-deps --index-url https://wheels.astral.sh/simple/cu128/ 'causal-conv1d==1.7.0+cu.12.8.torch.2.9'
+RUN pip install --no-cache-dir --no-deps flash-linear-attention==0.6.0
+RUN pip install --no-cache-dir einops ninja
+RUN apt-get update && apt-get install -y --no-install-recommends gcc libc6-dev && rm -rf /var/lib/apt/lists/*

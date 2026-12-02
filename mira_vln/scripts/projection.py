@@ -1,4 +1,6 @@
 import json
+import math
+import re
 
 import numpy as np
 
@@ -7,14 +9,57 @@ REGIONS = ('TOP-LEFT', 'TOP-CENTER', 'TOP-RIGHT', 'MIDDLE-LEFT', 'CENTER',
            'MIDDLE-RIGHT', 'BOTTOM-LEFT', 'BOTTOM-CENTER', 'BOTTOM-RIGHT')
 
 
+def parse_region_response(text):
+    """Parse one complete JSON answer, optionally wrapped in a Markdown fence."""
+    if not isinstance(text, str):
+        return None
+    text = text.strip()
+    if text.startswith('```'):
+        match = re.fullmatch(r'```(?:json)?\s*\n(.*?)\n?```', text, flags=re.IGNORECASE | re.DOTALL)
+        if not match:
+            return None
+        text = match.group(1).strip()
+    try:
+        def reject_duplicates(pairs):
+            result = {}
+            for key, value in pairs:
+                if key in result:
+                    raise ValueError('duplicate key')
+                result[key] = value
+            return result
+        choice = json.loads(text, object_pairs_hook=reject_duplicates)
+        if not isinstance(choice, dict):
+            return None
+        region = choice['region']
+        if not isinstance(region, str):
+            return None
+        region = region.strip().upper()
+        if region == 'MIDDLE-CENTER':
+            region = 'CENTER'
+        if region not in REGIONS and region != 'NONE':
+            return None
+        confidence = choice['confidence']
+        if isinstance(confidence, str):
+            if not re.fullmatch(r'(?:0(?:\.\d+)?|1(?:\.0+)?)', confidence.strip()):
+                return None
+            confidence = float(confidence)
+        if type(confidence) not in (int, float) or not math.isfinite(confidence) or not 0 <= confidence <= 1:
+            return None
+        return {'region': region, 'confidence': confidence}
+    except (KeyError, TypeError, ValueError):
+        return None
+
+
 def decision(payload, min_confidence):
     try:
         source = json.loads(payload)
-        choice = json.loads(source['text'])
+        choice = parse_region_response(source['text'])
+        if choice is None:
+            return None
         region, confidence = choice['region'], choice['confidence']
         sec, ns = source['stamp_sec'], source['stamp_nanosec']
         if (source['prompt_mode'] == 'region' and region in REGIONS and
-                type(confidence) in (int, float) and min_confidence <= confidence <= 1 and
+                min_confidence <= confidence <= 1 and
                 type(sec) is int and type(ns) is int and sec >= 0 and 0 <= ns < 10**9):
             return (sec * 10**9 + ns, source['frame_id'], source['image_width'],
                     source['image_height'], REGIONS.index(region))

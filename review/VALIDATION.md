@@ -1,0 +1,31 @@
+# Visual and geometry validation — 4B FP16 pilot
+
+This checks the existing eight TartanAir and eight AerialVG predictions from the corrected study; there was no new inference. This is a small, exploratory review, not an official benchmark or flight validation. All RGB/depth/poses below are from a simulated dataset, not measurements from a physical drone.
+
+## Results
+
+- The 4B model's existing provisional grid score was 5/8 on TartanAir and 3/8 on AerialVG. Inspect `tartanair-4b-fp16-review.jpg` and `aerialvg-4b-fp16-review.jpg`: red is the predicted cell, green is the target semantic class or dataset box. Scores use automatic cell labels and must not be treated as manually verified accuracy. For example, the painting mask barely enters the predicted cell but falls below the labeling threshold; the coffee-pot and gumball-machine selections visibly miss most or all of their marked targets. The AerialVG white bus appears in the center while the predicted cell is above it.
+- The grid-to-surface replay is more concerning. In `tartanair-selected-surfaces.jpg`, yellow crosses mark the **actual depth point selected by the repository's `surface()` function**; the green shading is the semantic target class. Only 2/8 selected surface pixels fall on that class, both seat examples. The lamp, painting, plant, fridge, coffee pot and gumball machine cases select another surface. In particular, a provisional grid match does not ensure the gate selects the object: `surface()` picks the median-depth point from the entire cell, not from an object mask.
+- `tartanair-offline-geometry.png` shows each selected point and resulting candidate with the depth-derived single-frame cloud and up to 30 subsequent camera positions. Seven candidates were produced offline; the painting example correctly returns no candidate because the selected surface is within the configured 0.8 m horizontal standoff. For the two seat cases, the selected pixels coincide with the target class, but this alone does not establish that the candidate is reachable, collision-free, or appropriate. For the other six cases the selected surface is not the target, so the candidate is not substantiated as an approach to the requested object. The recorded trajectory does not necessarily pursue the same target, so trajectory disagreement alone is not a failure metric.
+
+## Pose and depth alignment check
+
+The actual archived `pose_lcam_front.txt` rows and the RGB/depth samples were used. The script verifies the pose row count equals the sorted image frame count and checks the frame index. Each camera pose is converted from the dataset's NED camera convention to the optical convention and ENU plotting convention. Depth is decoded with OpenCV's unchanged BGRA bytes viewed as little-endian float32, matching the official instructions; the documented 640×640 pinhole intrinsics are fx=fy=320, cx=cy=320.
+
+`validate_alignment.py` detects and matches ORB features independently between each selected image and its next frame; it back-projects each matched source pixel with its depth, transforms using both archived poses, and projects into the second image. It discards projections that are out of frame, behind the camera or inconsistent with the second depth image. Among the remaining 316–1,235 matches per case, median feature reprojection error was **0.91–1.55 pixels**. A no-motion baseline on the same matches had medians **10.37–70.58 pixels**. See `alignment-results.json` and `alignment-*.jpg` (green = observed next-frame match; red = reprojection). The depth consistency filter and feature matching bias these results toward visible, textured correspondences; this supports the conventions on these samples but does not prove all possible transforms, lidar extrinsics, timing, or ROS integration.
+
+Sources: [TartanAir V2 modality and camera documentation](https://github.com/castacks/tartanairpy/blob/main/docs/modalities.rst); [dataset pose format and frame conventions](https://github.com/castacks/tartanair_tools/blob/master/data_type.md).
+
+## What was and was not tested
+
+The local map plots are reconstructed from a single front-camera depth frame, **not the ROS planner's local occupancy map**. In the replay, the camera center is assumed to be the vehicle body origin. The projection and approach calculations use the actual repository functions and gate defaults, but bypass lidar sampling, cloud accumulation, calibrated vehicle-camera extrinsics, ROS timing, three-frame consensus, planner subscription and collision checks. The previously measured predictions exceed the gate's 3-second freshness limit, so the live gate would not publish these candidates under the measured conditions. Map and goal consistency in a real ROS replay remain to be tested.
+
+## Ground truth and meaningful metrics
+
+TartanAir provides simulated RGB, depth, per-class semantic masks and camera trajectories for the chosen samples. AerialVG provides annotated referring-expression boxes; the current local subset does not supply synchronized 3D pose and depth. The masks allow per-cell target-pixel coverage and selected-surface class checks; the boxes allow box coverage or a cell-overlap grounding proxy. These do not automatically measure navigation success, and class-level masks may include multiple instances. AerialVG's single-cell proxy is not its official metric.
+
+The TartanAir trajectory can be projected into the initial view once horizon, visibility and occlusion are specified, but it was not collected as an instruction-conditioned path to the pilot's requested objects. Consequently it is not ground truth for these object-goal waypoints. For a waypoint accuracy or success metric, obtain instruction-matched reference goals/paths or human judgments, define the vehicle and obstacle-clearance policy, and run the actual planner/ROS pipeline with synchronized inputs.
+
+## Reproduce
+
+From the repository root, run `python3 review/render_pilot.py`, `python3 review/render_geometry.py`, `python3 review/validate_alignment.py`, and `python3 review/render_surface.py` in that order. These use local archives and existing results. `render_geometry.py` relies on the installed OpenCV, NumPy, Matplotlib and the repository's `projection.py`; no drone or live ROS network is needed. Outputs are saved under `review/`.
