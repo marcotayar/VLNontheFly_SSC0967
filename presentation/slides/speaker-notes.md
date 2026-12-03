@@ -159,15 +159,17 @@ Para tempo real o limite de3s do gate importa mais do que esta pequena diferenç
 À esquerda: resposta MIDDLE-RIGHT roteirizada no cômodo reconstruído, esfera com controlador posição/velocidade, objetivo1,5m.
 O planner reportou accepted e reached cerca10,1s depois, erro final~2cm. Um controlador experimental de yaw, separado do planner original, girou a câmera cerca35 graus. Os quadros intermediários são interpolados a partir de poses registradas.
 À direita: um ensaio SEPARADO, P003 frame25, com MIDDLE-LEFT roteirizado.
-O cartão mostra o diagnóstico registrado em living-map-reason/planner.log, não um desenho do mapa:
-goal_blocked=1, start_blocked=0, goal_reason=1, start_reason=0.
-grid_map.cpp define reason1 como obstáculo inflado e0 como livre. Portanto o motivo específico é inflação, não unknown.
-O ponto da superfície selecionada é [-1,1813;1,9156;0,6573]m; a meta enviada é [-0,7614;1,2346;1,2]m.
-São pontos diferentes: o gate aplica standoff e restrições da meta, incluindo altitude.
-Não confundir um ponto no sofá com a meta de aproximação. Não existe trajetória nesse ensaio rejeitado.
-A reconstrução parcial contém buracos e superfícies deformadas; esse diagnóstico não demonstra
-um obstáculo físico real, a inacessibilidade do sofá, nem uma falha de grounding do VLM.
-A decisão pode depender de artefatos da reconstrução; o mapa voxel completo não foi retido para este slide.
+O mapa da direita vem de UMA NOVA repetição isolada do mesmo caso, living-map-snapshot, com os mesmos limites.
+É uma fatia horizontal REAL do GridMap capturada no callback da meta, antes da rejeição; não é reconstrução inferida de uma imagem.
+Altura da fatia:[1,1;1,3)m, contendo a meta z1,2m; resolução0,2m; recorte4x4m com escala igual nos dois eixos.
+Triângulo=início [0;0;1,2], X=meta [-0,7614;1,2346;1,2]. A superfície selecionada está em outra altitude e não foi desenhada.
+Branco=livre observado recente; cinza=desconhecido; azul claro=inflado sem evidência ocupada positiva; azul escuro=evidência ocupada positiva.
+Inflação pode cobrir células desconhecidas e depende também de obstáculos de alturas vizinhas; a legenda não implica livre fora do azul.
+O voxel da meta tem evidence=-1 e age=0: foi observado livre, mas inflated_count=7 e occupancy_reason=1.
+O início tem reason0 e inflation0. O planner recusa a meta antes de gerar qualquer trajetória.
+Isso mostra por que observar espaço livre não basta: a margem de inflação ainda bloqueia a célula da meta.
+O despejo é diagnóstico síncrono e acrescenta I/O; não usar esse ensaio para medir latência do planner.
+A reconstrução parcial pode causar artefatos: o mapa não estabelece um obstáculo físico real nem a inacessibilidade do sofá.
 A reconstrução é parcial e visual-only, sem colisões verificadas. Não prova voo, segurança de colisão,
 reconhecimento do modelo ou dinâmica de quadrotor. A linha é spline planejada, sem teste de oclusão.
 Os testes Isaac não geraram câmera válida; não são parte da evidência de sucesso.

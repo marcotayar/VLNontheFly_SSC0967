@@ -90,6 +90,6 @@ qa={"slides":len(ppt.slides),"main_slides":deck["main_slides"],"main_route_secon
     "pdf_font_names":sorted({f[3] for pg in doc for f in pg.get_fonts()}),
     "animations":animated,"google_import_checked":{"slides":len(ppt.slides),"notes_slides":len(ppt.slides),
     "animated_gifs_preserved":[60,60,60,127]},
-    "review":"All slide previews visually inspected; Google order and all notes checked. Technique explanation slides removed at user request; result table and charts retained. Rejection card checked against planner log and occupancyDiagnostic reason codes."}
+    "review":"All slide previews visually inspected; Google order and all notes checked. Technique explanation slides removed at user request; result table and charts retained. Recorded occupancy slice checked against planner log, all57,600 cell reasons, coordinate indices and raw inflation values."}
 (H/"validation.json").write_text(json.dumps(qa,indent=2)+"\n")
 print(json.dumps(qa,indent=2))

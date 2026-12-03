@@ -17,7 +17,7 @@ items=[(4,"p18","paper-grounding.png"),(5,"vln_projection_v2","paper-task-bin.pn
 if mode:
     items=[(13,"p9",None)]
 if rejection:
-    items=[(16,"p12",None)]
+    items=[(16,"p12","rejected-goal-occupancy.png")]
 def rgb(c):
     return {"red":c[0]/255,"green":c[1]/255,"blue":c[2]/255}
 def placement(sh):

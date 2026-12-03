@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Collect existing evidence; create presentation assets without running inference."""
 from pathlib import Path
-import io, json, math, shutil, subprocess, sys, urllib.request, zipfile
+import io, json, math, shutil, subprocess, sys, urllib.request, zipfile, gzip, hashlib
 import numpy as np
 from PIL import Image, ImageDraw
 import pymupdf
@@ -195,6 +195,26 @@ snapshot["simulation_rejection"].update(
     reason_code_definition="mira_vln_ego/src/grid_map.cpp occupancyDiagnostic: 0=free, 1=inflated obstacle",
     interpretation_limit="Partial reconstructed geometry may contain artifacts; this does not establish a physical obstacle or sofa inaccessibility.",
     slide_representation="Native text card of logged statuses; not an occupancy-map reconstruction.")
+# Preserve the separate recorded occupancy-map repeat used in the rejection slide.
+occ = ROOT / "data/mujoco/living-map-snapshot"
+if (occ / "occupancy-metadata.json").exists():
+    om = json.loads((occ / "occupancy-metadata.json").read_text())
+    assert int(om["start_cell"]["occupancy_reason"]) == 0
+    assert int(om["goal_cell"]["occupancy_reason"]) == 1
+    archived = HERE / "occupancy"; archived.mkdir(exist_ok=True)
+    (archived / "slice.csv.gz").write_bytes(gzip.compress((occ / "occupancy.csv").read_bytes(), mtime=0))
+    shutil.copy2(occ / "occupancy-metadata.json", archived / "metadata.json")
+    shutil.copy2(occ / "planner.log", archived / "planner.log")
+    for ext in ["png", "svg"]:
+        shutil.copy2(occ / ("occupancy-map-slide." + ext), ASSETS / ("rejected-goal-occupancy." + ext))
+    snapshot["occupancy_repeat"] = {
+        "provenance": om["provenance"], "diagnostic_commit": "3b6d369", "plot_commit": "5f72de6",
+        "source_run": "data/mujoco/living-map-snapshot",
+        "csv_sha256": hashlib.sha256((occ / "occupancy.csv").read_bytes()).hexdigest(),
+        "slice": om["slice"], "start_xyz_m": om["start_xyz_m"], "goal_xyz_m": om["goal_xyz_m"],
+        "start_cell": om["start_cell"], "goal_cell": om["goal_cell"],
+        "plot_bounds_xy_m": om["plot_bounds_xy_m"], "display_category_mapping": om["display_category_mapping"],
+        "colors": om["colors"], "slide_markers": {"triangle": "start", "X": "goal"}, "limitation": om["note"]}
 write_json(HERE/"evidence.json", snapshot)
 
 # Asset checksums and provenance make the committed deck independently reviewable.

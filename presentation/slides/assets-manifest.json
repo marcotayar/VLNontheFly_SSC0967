@@ -140,6 +140,16 @@
     "sha256": "e82165a0df2803ae2fb4e9d90284b00dd6dc046e014b52ab5b585718c9e9979b"
   },
   {
+    "file": "rejected-goal-occupancy.png",
+    "bytes": 13151,
+    "sha256": "0f1ee3ff1dc3c5fec8a992dc4676d499cbe543b936a8b34cf94798e759437ed0"
+  },
+  {
+    "file": "rejected-goal-occupancy.svg",
+    "bytes": 6518,
+    "sha256": "4f451623e91c445b219a1043536e9e93d0662ca66e3bccfe0ac30bbfdda9dfc4"
+  },
+  {
     "file": "scripted-simulation-poster.png",
     "bytes": 33672,
     "sha256": "9dc8e9329d04243f54dc0a80a585d7be1d57410d99082e8fbb579f1326f12f02"

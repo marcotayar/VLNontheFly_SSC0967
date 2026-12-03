@@ -328,37 +328,37 @@ Para tempo real o limite de3s do gate importa mais do que esta pequena diferenç
 text(s,"4B INT8: +27% latency\nMemory saving ≠ speedup",8.85,6.10,3.9,.65,19,True,BLUE)
 
 s=slide("The local map can accept—or reject—a goal",
-"Isolated MuJoCo/ROS diagnostics · simulation/mujoco/README.md · scripted regions; no VLM",
+"Isolated MuJoCo/ROS diagnostics · simulation/mujoco/README.md · scripted regions; no VLM · map: new repeat",
 """[0:55] Esta é uma demonstração separada do gate e planner reais em loop com simulação simplificada.
 À esquerda: resposta MIDDLE-RIGHT roteirizada no cômodo reconstruído, esfera com controlador posição/velocidade, objetivo1,5m.
 O planner reportou accepted e reached cerca10,1s depois, erro final~2cm. Um controlador experimental de yaw, separado do planner original, girou a câmera cerca35 graus. Os quadros intermediários são interpolados a partir de poses registradas.
 À direita: um ensaio SEPARADO, P003 frame25, com MIDDLE-LEFT roteirizado.
-O cartão mostra o diagnóstico registrado em living-map-reason/planner.log, não um desenho do mapa:
-goal_blocked=1, start_blocked=0, goal_reason=1, start_reason=0.
-grid_map.cpp define reason1 como obstáculo inflado e0 como livre. Portanto o motivo específico é inflação, não unknown.
-O ponto da superfície selecionada é [-1,1813;1,9156;0,6573]m; a meta enviada é [-0,7614;1,2346;1,2]m.
-São pontos diferentes: o gate aplica standoff e restrições da meta, incluindo altitude.
-Não confundir um ponto no sofá com a meta de aproximação. Não existe trajetória nesse ensaio rejeitado.
-A reconstrução parcial contém buracos e superfícies deformadas; esse diagnóstico não demonstra
-um obstáculo físico real, a inacessibilidade do sofá, nem uma falha de grounding do VLM.
-A decisão pode depender de artefatos da reconstrução; o mapa voxel completo não foi retido para este slide.
+O mapa da direita vem de UMA NOVA repetição isolada do mesmo caso, living-map-snapshot, com os mesmos limites.
+É uma fatia horizontal REAL do GridMap capturada no callback da meta, antes da rejeição; não é reconstrução inferida de uma imagem.
+Altura da fatia:[1,1;1,3)m, contendo a meta z1,2m; resolução0,2m; recorte4x4m com escala igual nos dois eixos.
+Triângulo=início [0;0;1,2], X=meta [-0,7614;1,2346;1,2]. A superfície selecionada está em outra altitude e não foi desenhada.
+Branco=livre observado recente; cinza=desconhecido; azul claro=inflado sem evidência ocupada positiva; azul escuro=evidência ocupada positiva.
+Inflação pode cobrir células desconhecidas e depende também de obstáculos de alturas vizinhas; a legenda não implica livre fora do azul.
+O voxel da meta tem evidence=-1 e age=0: foi observado livre, mas inflated_count=7 e occupancy_reason=1.
+O início tem reason0 e inflation0. O planner recusa a meta antes de gerar qualquer trajetória.
+Isso mostra por que observar espaço livre não basta: a margem de inflação ainda bloqueia a célula da meta.
+O despejo é diagnóstico síncrono e acrescenta I/O; não usar esse ensaio para medir latência do planner.
+A reconstrução parcial pode causar artefatos: o mapa não estabelece um obstáculo físico real nem a inacessibilidade do sofá.
 A reconstrução é parcial e visual-only, sem colisões verificadas. Não prova voo, segurança de colisão,
 reconhecimento do modelo ou dinâmica de quadrotor. A linha é spline planejada, sem teste de oclusão.
 Os testes Isaac não geraram câmera válida; não são parte da evidência de sucesso.
 Não é necessário executar simulações novas para mostrar este diagnóstico com esses limites.""",55)
 text(s,"Scripted MIDDLE-RIGHT",.75,1.3,5.6,.4,22,True,BLUE)
-text(s,"Separate MIDDLE-LEFT test",7.2,1.3,5.4,.4,22,True,BLUE)
+text(s,"New MIDDLE-LEFT repeat",7.2,1.3,5.4,.4,22,True,BLUE)
 picture(s,"living-turn.gif",.75,1.85,5.3,4.6,True)
-rect(s,7.2,2.15,5.3,3.75,PALE)
-text(s,"Logged map check",7.45,2.45,4.8,.42,21,True,BLUE)
-text(s,"Start cell",7.45,3.25,2.0,.42,19,c=GRAY)
-text(s,"Clear",9.65,3.25,2.55,.42,20,True,BLUE)
-line(s,7.45,3.95,12.2,3.95)
-text(s,"Goal cell",7.45,4.2,2.0,.42,19,c=GRAY)
-text(s,"Inflated obstacle",9.65,4.2,2.55,.42,19,True,BLUE)
-text(s,"No trajectory generated",7.45,5.15,4.8,.42,21,True,BLUE)
-text(s,"Accepted → reached",.85,6.50,5.7,.35,21,True,BLUE)
-text(s,"Rejected before planning",7.3,6.50,5.4,.35,21,True,BLUE)
+picture(s,"rejected-goal-occupancy.png",7.2,1.85,5.3,4.05)
+for xx,label,fill in [(7.3,"Free","F8FBFF"),(8.42,"Unknown","DBE1E8"),
+                      (9.93,"Inflated","80B9E5"),(11.25,"Occupied","113B76")]:
+    rect(s,xx,6.04,.13,.13,fill,line="9EA7B1" if label=="Free" else None)
+    text(s,label,xx+.2,5.99,1.2,.27,12,c=GRAY)
+text(s,"▲ Start    × Goal   ·   4 × 4 m slice at z = 1.2 m",7.3,6.28,5.3,.26,12,c=GRAY)
+text(s,"Accepted → reached",.85,6.55,5.7,.35,21,True,BLUE)
+text(s,"Rejected: inflated goal cell",7.3,6.55,5.4,.35,21,True,BLUE)
 
 s=slide("Desktop inference is still too slow for the live gate",ours+" · region_gate.yaml freshness limit; paper timing is a separate implementation",
 """[0:40] Medianas das variantes desktop:7,6–11,3s por consulta. A janela de freshness é3s.

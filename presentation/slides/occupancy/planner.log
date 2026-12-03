@@ -1,0 +1,3 @@
+[INFO] [1796294198.054121362] [lidar_planner]: diagnostic occupancy slice saved: /workspace/data/mujoco/living-map-snapshot/occupancy.csv
+[INFO] [1796294198.054287932] [lidar_planner]: goal map check: goal_blocked=1 start_blocked=0 goal_reason=1 start_reason=0
+[INFO] [1796294198.054351865] [lidar_planner]: rejected:unknown_or_occupied

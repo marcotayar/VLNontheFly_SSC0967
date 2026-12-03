@@ -1,0 +1,98 @@
+{
+  "provenance": "new isolated repeat of TartanAir ArchVizTinyHouseDay P003 frame 25; scripted MIDDLE-LEFT; simulated RGB-D; no VLM",
+  "slice": {
+    "resolution_m": "0.20000000000000001",
+    "lower_x_m": "-24.100000000000001",
+    "lower_y_m": "-24.100000000000001",
+    "lower_z_m": "-5.2999999999999998",
+    "slice_z_index": "32",
+    "slice_z_min_m": "1.1000000000000005",
+    "slice_z_max_m": "1.3000000000000007",
+    "requested_z_m": "1.2",
+    "map_stamp_ms": "997868086",
+    "free_memory_ms": "3000"
+  },
+  "start_xyz_m": [
+    0.0,
+    0.0,
+    1.2
+  ],
+  "goal_xyz_m": [
+    -0.76135855794427,
+    1.2346354744501298,
+    1.2
+  ],
+  "surface_xyz_m": [
+    -1.1812695264816284,
+    1.915572166442871,
+    0.6572545766830444
+  ],
+  "start_cell": {
+    "ix": "120",
+    "iy": "120",
+    "x_center_m": "0",
+    "y_center_m": "0",
+    "evidence": "-1",
+    "inflated_count": "0",
+    "last_free_ms": "997868086",
+    "age_ms": "0",
+    "occupancy_reason": "0"
+  },
+  "goal_cell": {
+    "ix": "116",
+    "iy": "126",
+    "x_center_m": "-0.80000000000000071",
+    "y_center_m": "1.1999999999999993",
+    "evidence": "-1",
+    "inflated_count": "7",
+    "last_free_ms": "997868086",
+    "age_ms": "0",
+    "occupancy_reason": "1"
+  },
+  "planner_events": [
+    {
+      "time_s": 4.307062102947384,
+      "gate": "goal_sent"
+    },
+    {
+      "time_s": 4.609632463892922,
+      "status": "rejected:unknown_or_occupied"
+    }
+  ],
+  "whole_slice_counts": {
+    "1": 57237,
+    "0": 21,
+    "2": 312,
+    "3": 30
+  },
+  "display_category_mapping": {
+    "0": "observed free",
+    "1": "unknown",
+    "2": "inflated non-occupied (may include unknown or stale)",
+    "3": "occupied evidence > 0",
+    "4": "stale free"
+  },
+  "plot_bounds_xy_m": {
+    "x": [
+      -2.4,
+      1.6
+    ],
+    "y": [
+      -0.8,
+      3.2
+    ]
+  },
+  "markers": {
+    "triangle": "start",
+    "X": "goal",
+    "diamond": "surface XY projection"
+  },
+  "colors": [
+    "#f8fbff",
+    "#dbe1e8",
+    "#80b9e5",
+    "#113b76",
+    "#a7a9c3"
+  ],
+  "note": "Recorded GridMap slice at goal callback; surface marker is XY projection from a different altitude; partial visual-only scene, not a collision safety proof."
+}
