@@ -59,6 +59,9 @@ ax.scatter(*surface[:2],s=145,marker='D',facecolors='none',edgecolors='#143b74',
 fig.savefig(root/'occupancy-map-clean.png',dpi=220,facecolor='white');fig.savefig(root/'occupancy-map-clean.svg',facecolor='white')
 # The slide variant omits the surface projection, which is at another altitude.
 ax.collections[-1].remove()
+# Enlarge marker area for phone and classroom display in the slide only.
+for marker in ax.collections:
+    marker.set_sizes(marker.get_sizes() * 3)
 fig.savefig(root/'occupancy-map-slide.png',dpi=220,facecolor='white');fig.savefig(root/'occupancy-map-slide.svg',facecolor='white');plt.close(fig)
 
 summary={'provenance':'new isolated repeat of TartanAir ArchVizTinyHouseDay P003 frame 25; scripted MIDDLE-LEFT; simulated RGB-D; no VLM','slice':meta,'start_xyz_m':start,'goal_xyz_m':goal,'surface_xyz_m':surface,'start_cell':start_cell,'goal_cell':goal_cell,'planner_events':result['events'],'whole_slice_counts':dict(Counter(map(int,img.ravel()))),'display_category_mapping':{'0':'observed free','1':'unknown','2':'inflated non-occupied (may include unknown or stale)','3':'occupied evidence > 0','4':'stale free'},'plot_bounds_xy_m':{'x':[-2.4,1.6],'y':[-0.8,3.2]},'markers':{'triangle':'start','X':'goal','diamond':'surface XY projection'},'colors':colors,'note':'Recorded GridMap slice at goal callback; surface marker is XY projection from a different altitude; partial visual-only scene, not a collision safety proof.'}
