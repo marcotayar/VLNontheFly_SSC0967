@@ -3,159 +3,159 @@
     {
       "number": 1,
       "title": "VLN on the Fly",
-      "seconds": 25,
+      "seconds": 20,
       "appendix": false,
-      "notes_pt": "[0:25] Apresentar a navegação por linguagem em um drone. O paper é a base.\nNossa contribuição nesta apresentação é executar e inspecionar partes da pipeline em dados gravados,\ncomparar tamanho/quantização/pruning e mostrar o custo versus a localização do objeto.\nSeparar desde o início os voos publicados e os nossos experimentos offline.",
+      "notes_pt": "[0:20] Apresentar a navegação por linguagem em um drone. O paper é a base.\nNossa contribuição nesta apresentação é executar e inspecionar partes da pipeline em dados gravados,\ncomparar tamanho/quantização/pruning e mostrar o custo versus a localização do objeto.\nSeparar desde o início os voos publicados e os nossos experimentos offline.",
       "source": "Tayar et al., VLN on the Fly, IMAV 2026 · arXiv:2609.20191v2"
     },
     {
       "number": 2,
       "title": "“Go to the trash bin”",
-      "seconds": 40,
+      "seconds": 30,
       "appendix": false,
-      "notes_pt": "[0:40] A imagem e a instrução definem o alvo. A mesma cena pode levar a regiões diferentes:\nlixeira ou cadeira. As regiões/linhas mostradas são do trabalho publicado.\nO VLM responde uma de nove células; ele não produz diretamente comandos de motor.\nA grade é definida no prompt, sem precisar desenhá-la na entrada do modelo.\nApontar o objeto, a célula selecionada e o resultado projetado.",
+      "notes_pt": "[0:30] A imagem e a instrução definem o alvo. A mesma cena pode levar a regiões diferentes:\nlixeira ou cadeira. As regiões/linhas mostradas são do trabalho publicado.\nO VLM responde uma de nove células; ele não produz diretamente comandos de motor.\nA grade é definida no prompt, sem precisar desenhá-la na entrada do modelo.\nApontar o objeto, a célula selecionada e o resultado projetado.",
       "source": "Tayar et al., VLN on the Fly, IMAV 2026 · arXiv:2609.20191v2 · project-page examples"
     },
     {
       "number": 3,
       "title": "Grounding, planning and control stay separate",
-      "seconds": 60,
+      "seconds": 40,
       "appendix": false,
-      "notes_pt": "[1:00] Usar o diagrama original. Qwen3.5-2B INT4 encontra uma região; profundidade e pose produzem o objetivo.\nO supervisor exige três respostas consecutivas consistentes e valida profundidade e limites.\nEGO-Planner usa um mapa local para gerar a B-spline. RAPTOR acompanha os setpoints.\nOptiTrack fornece a pose no experimento publicado; o computador embarcado é Jetson Orin NX.\nO repositório da disciplina adapta a base para lidar/FAST-LIO2; nosso teste usa profundidade GT como nuvem.\nA figura preserva cores, rótulos e tipografia originais por ser material do paper.",
+      "notes_pt": "[0:40] Usar o diagrama original. Qwen3.5-2B INT4 encontra uma região; profundidade e pose produzem o objetivo.\nO supervisor exige três respostas consecutivas consistentes e valida profundidade e limites.\nEGO-Planner usa um mapa local para gerar a B-spline. RAPTOR acompanha os setpoints.\nOptiTrack fornece a pose no experimento publicado; o computador embarcado é Jetson Orin NX.\nO repositório da disciplina adapta a base para lidar/FAST-LIO2; nosso teste usa profundidade GT como nuvem.\nA figura preserva cores, rótulos e tipografia originais por ser material do paper.",
       "source": "Tayar et al., VLN on the Fly, IMAV 2026 · arXiv:2609.20191v2 · original Figure 2"
     },
     {
       "number": 4,
-      "title": "The paper demonstrates onboard flight",
-      "seconds": 50,
-      "appendix": false,
-      "notes_pt": "[0:50] Os resultados nesta página são publicados, não nossos. Foram 15 voos, três objetos, cinco por objeto:\n13/15 atingiram o alvo. A inferência INT4 em TensorRT no Jetson tem mediana de 0,79s em 1.865 consultas.\nRealSense RGB-D e OptiTrack no espaço interno controlado são hipóteses importantes.\nNão comparar os 87% de voo aos nossos 64% de ponto 3D: mudam tarefa, dados, tolerância e hardware.\nNos seis voos adicionais com obstáculos, apenas três chegaram ao alvo; não chamar os seis de sucessos.",
-      "source": "Tayar et al., VLN on the Fly, IMAV 2026 · arXiv:2609.20191v2 · Tables 1–2; experimental setup"
-    },
-    {
-      "number": 5,
-      "title": "Our study: recorded scenes and model reductions",
-      "seconds": 45,
-      "appendix": false,
-      "notes_pt": "[0:45] Usamos 67 casos já amostrados, 18 classes, de AmericanDiner e ArchVizTinyHouseDay.\nTodos os dez modelos recebem os mesmos casos, prompt e decoding greedy.\nFP16, bitsandbytes INT8, NF4 INT4 e magnitude pruning 20/50% sem retreino.\nDesktop RTX A2000 12GB; não é o motor TensorRT do Jetson.\nAmostra automática de dois ambientes, sem revisão independente completa e sem alvo ausente.\nOs três vídeos posteriores são sequências qualitativas separadas; não somar seus frames aos 67 casos.",
-      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md"
-    },
-    {
-      "number": 6,
-      "title": "Does the selected cell produce a coherent 3D point?",
-      "seconds": 60,
-      "appendix": false,
-      "notes_pt": "[1:00] A célula BOTTOM-CENTER do 4B INT4 é mostrada em azul na imagem da pia.\nO ponto escuro vem de projection.surface() com profundidade válida 0,25–4m e ao menos cinco pixels.\nÀ direita: projeção superior dos pontos observados no referencial da câmera, não o occupancy map do planner.\nCinza: cena; azul claro: classe semântica pia; ponto escuro: surface(); triângulo: câmera.\nErro = menor distância euclidiana 3D desse ponto à classe solicitada no GT, aqui aproximadamente 0,17m.\nSR@1m conta casos com erro <=1m. Rejeição, NONE, confiança<0,5 e célula vazia são falha.\nEste ponto é ANTES do standoff e do limite de deslocamento da meta; a métrica não avalia goal final,\nconsenso temporal, planner, voo ou tracking. Uma classe pode conter múltiplas instâncias.",
-      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · sink, P006 frame 65 · camera X/Z projection"
-    },
-    {
-      "number": 7,
-      "title": "Inspect the predictions in motion",
-      "seconds": 60,
-      "appendix": false,
-      "notes_pt": "[1:00] Deixar os três GIFs/vídeos rodarem. São 60 observações reais consecutivas por clip, 10Hz.\nA inferência foi feita offline em cada frame; reprodução a 10fps não é taxa de inferência.\nContorno claro: máscara GT. Ponto branco: surface(). Linha azul no piso e marcador de parada:\ndireção geométrica de aproximação até 0,8m antes do ponto surface(), não B-spline do planner.\nO desenho ignora o limite de 1,5m por meta; o gate real limita cada etapa a no máximo 1,5m.\nO piso é estimado por clip (percentil1 da altura da profundidade); a linha é ilustrativa.\nA câmera segue o dataset e não responde aos comandos. Não é trajetória executada.\nSR por frame: banco 30/60; geladeira 43/60; cama 55/60. A referência melhor célula obtém 45/60,54/60,59/60.\nNão usar esses frames correlacionados para aumentar o n do estudo principal.",
-      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · 4B INT4 · three separate 60-frame sequences"
-    },
-    {
-      "number": 8,
-      "title": "Within 1 m does not guarantee the correct surface",
-      "seconds": 45,
-      "appendix": false,
-      "notes_pt": "[0:45] Mostrar duas falhas de naturezas diferentes. À esquerda, frame46 tem ponto próximo ao objeto:\npassa SR@1m, mas aparece nas prateleiras ao lado da geladeira. A tolerância não prova seleção exata.\nÀ direita, frame75 tem erro>1m e falha no próprio critério numérico.\nÉ por isso que o pedido original do Felipe de olhar os exemplos é essencial.\nNão escolher só exemplos bonitos nem chamar SR@1m de precisão de instância.\nO caminho azul é geométrico, não o caminho do planner.",
-      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · house-fridge frames 46 and 75"
-    },
-    {
-      "number": 9,
-      "title": "How much quality survives model reduction?",
-      "seconds": 65,
-      "appendix": false,
-      "notes_pt": "[1:05] Comparar 2B e4B FP16: 37% versus64%. Usar acaso29% e sempre centro34% como referências.\nNo4B, INT4:60% vs64%, 3,50GiB vs8,67GiB; queda observada4p.p. e economia60%.\nINT8 economiza42% mas latência11,3s,27% acima do FP16 neste backend.\nPruning20%:61%, mesma memória e tempo. Pruning50%:zero respostas válidas.\nPruning aqui zera matrizes densas sem retreino e não usa kernels esparsos.\nIntervalos são Wilson95%; casos correlacionados por cena/classes e amostra pequena limitam inferência.\nMcNemar exato FP16 vsINT4 p=0,45; ausência de significância não demonstra equivalência.\nDados completos de dez variantes no apêndice.",
-      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · 67 paired cases; latency: 12 cases/config; memory: peak PyTorch allocation"
-    },
-    {
-      "number": 10,
-      "title": "Memory–quality trade-off",
-      "seconds": 55,
-      "appendix": false,
-      "notes_pt": "[0:55] Y é SR@1m, X é pico alocado no PyTorch. Cor separa tamanho, forma separa técnica.\nPontos preenchidos e linha clara: fronteira empírica nestes dois eixos, sem significância estatística implícita.\nA linha é guia entre configurações discretas. Escolha depende do orçamento:2B INT4 cabe em1,97GiB mas30%;\n4B INT4 chega60% com3,50GiB. 4B FP16 chega64% com8,67GiB.\nOs intervalos de sucesso estão na tabela/apêndice; não afirmar dominância robusta à incerteza.\nA região mediana é qualidade parecida com muita memória economizada.",
-      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · point estimates; filled markers = observed Pareto front"
-    },
-    {
-      "number": 11,
-      "title": "Latency–quality trade-off",
-      "seconds": 45,
-      "appendix": false,
-      "notes_pt": "[0:45] Dez variantes em sequência na GPU1, mesmos12casos: uma consulta de warmup por configuração,\nseguida por uma medição em cada um dos12casos.\nOutras cargas do laboratório continuaram ativas. Loading excluído; não há energia/TTFT.\nINT8 custa11,3s; o backend bitsandbytes não garante ganho de velocidade com menos bits.\nFP16 8,91s eINT4 8,59s: diferença pequena, não anunciar aceleração comprovada.\nPoda não oferece ganho neste armazenamento denso.\nPara tempo real o limite de3s do gate importa mais do que esta pequena diferença.",
-      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · point estimates; filled markers = observed Pareto front"
-    },
-    {
-      "number": 12,
-      "title": "The local map can accept—or reject—a goal",
-      "seconds": 55,
-      "appendix": false,
-      "notes_pt": "[0:55] Esta é uma demonstração separada do gate e planner reais em loop com simulação simplificada.\nÀ esquerda: resposta MIDDLE-RIGHT roteirizada no cômodo reconstruído, esfera com controlador posição/velocidade, objetivo1,5m.\nO planner reportou accepted e reached cerca10,1s depois, erro final~2cm. Um controlador experimental de yaw, separado do planner original, girou a câmera cerca35 graus. Os quadros intermediários são interpolados a partir de poses registradas.\nÀ direita: MIDDLE-LEFT seleciona uma superfície da classe sofá, mas a meta fica em espaço inflado/ocupado;\no planner rejeita e não há trajetória. Isso ilustra a diferença entre selecionar objeto e ter meta viável.\nA reconstrução é parcial e visual-only, sem colisões verificadas. Não prova voo, segurança de colisão,\nreconhecimento do modelo ou dinâmica de quadrotor. A linha é spline planejada, sem teste de oclusão.\nOs testes Isaac não geraram câmera válida; não são parte da evidência de sucesso.\nNão é necessário executar simulações novas para mostrar este diagnóstico com esses limites.",
-      "source": "Isolated MuJoCo/ROS diagnostics · simulation/mujoco/README.md · scripted regions; no VLM"
-    },
-    {
-      "number": 13,
-      "title": "Desktop inference is still too slow for the live gate",
+      "title": "Why use a 3 × 3 grid?",
       "seconds": 40,
       "appendix": false,
-      "notes_pt": "[0:40] Medianas das variantes desktop:7,6–11,3s por consulta. A janela de freshness é3s.\nAté a inferência mais rápida já ultrapassa a janela, antes de aquisição/transporte.\nOs vídeos são playback offline, não VLM em tempo real. Não alterar timestamps para fingir operação ao vivo.\nA mediana0,79s do paper usa Jetson TensorRT com outro caminho de execução.\nDemo pronta agora: inspeção e playback dos dados; simulação simplificada roteirizada opcional.\nPara prometer demo ao vivo completa precisa inferência rápida com stamps reais e integração alvo validada.\nIsso exige trabalho novo de implantação, não mais variantes desta ablação.",
-      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · region_gate.yaml freshness limit; paper timing is a separate implementation"
-    },
-    {
-      "number": 14,
-      "title": "What the evidence supports",
-      "seconds": 45,
-      "appendix": false,
-      "notes_pt": "[0:45] Fechar com três ideias.1) O4B localiza melhor os alvos deste piloto do que2B:64vs37%.\n2) INT4 tem60% menos VRAM e perda observada4p.p.; candidato de memória, sem equivalência provada.\n3) Inspeção visual e geometria são necessárias: uma métrica de tolerância não prova voo nem superfície exata.\nNão concluir que2B nunca funciona; os voos do paper usam2B em outra distribuição/implementação.\nPróximo passo para deployment é latência e integração; mais execuções aleatórias não resolvem isso.\nAbrir perguntas e usar apêndice para protocolo/tabela/path-in-cell/limites.",
-      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md"
-    },
-    {
-      "number": 15,
-      "title": "References and reproducibility",
-      "seconds": 15,
-      "appendix": false,
-      "notes_pt": "[0:15] Paper e repositório permitem rastrear métodos e mídias. O pacote local contém resultados congelados,\nfontes, GIFs/MP4s e scripts de montagem. Encerrar a parte principal; apêndices são opcionais.\nAs figuras do paper preservam seus rótulos originais. Todos os rótulos novos são Arial.",
-      "source": "Sources are linked in the editable deck and the repository bundle."
-    },
-    {
-      "number": 16,
-      "title": "Appendix · All ten configurations",
-      "seconds": 0,
-      "appendix": true,
-      "notes_pt": "Apêndice opcional. Tabela completa para perguntas. A memória é pico PyTorch alocado, não VRAM total do dispositivo.\nLatência12casos, sucesso67casos. Poda FP16, não combinada com quantização.\nResultados completos e per-case estão nos scripts de avaliação. Nenhum dado sensível é incluído.",
-      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · frozen snapshot in results.csv"
-    },
-    {
-      "number": 17,
-      "title": "Appendix · Recorded motion is a different target",
-      "seconds": 0,
-      "appendix": true,
-      "notes_pt": "Apêndice opcional. Formalização da sugestão dos áudios: projetar posições T+1..T+10 na imagemT;\npontuar1 se a célula aceita contiver ao menos uma posição projetada. Só22dos67casos têm caminho visível.\nOutros45não entram no denominador. Sempre centro36%, modelos basais2B/4B27%, acaso17%.\nOs22 incluem correlação de frames/classes. Nesta amostra a métrica não separa2B e4B.\nA limitação da tarefa é que o movimento da câmera não foi condicionado à instrução de buscar o objeto.\nUsar como análise secundária; distância ao objeto GT responde melhor à pergunta principal.\nOracle100% é construção por definição, não desempenho real.",
-      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · eval/path_in_cell.py · 1-second horizon"
-    },
-    {
-      "number": 18,
-      "title": "Appendix · Why use a 3 × 3 grid?",
-      "seconds": 0,
-      "appendix": true,
-      "notes_pt": "Apêndice opcional. No paper:1x1 tem94%goalválido mas não discrimina espacialmente objetos;\n3x3 tem100%e jitter0,70m;5x5 tem100%e jitter1,27m;pixel único15%e jitter1,16m.\nEsses números são replay dos logs do paper, com definição de valid-goal distinta do nosso SR@1m.\nO paper usa mediana da célula no raio do centro; o surface() do repositório seleciona ponto observado próximo\nà mediana de profundidade. Essa diferença é mais um motivo para não chamar nossa implementação de reprodução exata.",
+      "notes_pt": "[0:40] No paper:1x1 tem94%goalválido mas não discrimina espacialmente objetos;\n3x3 tem100%e jitter0,70m;5x5 tem100%e jitter1,27m;pixel único15%e jitter1,16m.\nEsses números são replay dos logs do paper, com definição de valid-goal distinta do nosso SR@1m.\nO paper usa mediana da célula no raio do centro; o surface() do repositório seleciona ponto observado próximo\nà mediana de profundidade. Essa diferença é mais um motivo para não chamar nossa implementação de reprodução exata.",
       "source": "Tayar et al., VLN on the Fly, IMAV 2026 · arXiv:2609.20191v2 · original Figure 4 and Table 3"
     },
     {
+      "number": 5,
+      "title": "From a cell to a 3D goal",
+      "seconds": 50,
+      "appendix": false,
+      "notes_pt": "[0:50] Explicar o modelo pinhole, sem transformar a apresentação em uma derivação longa.\nu,v são o centro da célula; d é a mediana das profundidades válidas; fx,fy e cx,cy são os intrínsecos.\nA retroprojeção converte a direção da imagem e a distância em coordenadas métricas da câmera.\nDepois, rotação e translação da pose levam o ponto ao referencial do mapa.\nProfundidade inválida rejeita a meta e a altitude é mantida numa banda estreita.\nNo paper, a mediana é atribuída ao raio do centro da célula. O surface() do repositório escolhe um ponto\nobservado próximo da mediana: distinguir as duas implementações quando chegarmos à nossa avaliação.\nUma célula correta não garante uma profundidade do objeto; o fundo da célula pode dominar.",
+      "source": "Tayar et al., VLN on the Fly, IMAV 2026 · arXiv:2609.20191v2 · Section 3.1, Equation 1"
+    },
+    {
+      "number": 6,
+      "title": "From a target to feasible motion",
+      "seconds": 60,
+      "appendix": false,
+      "notes_pt": "[1:00] O supervisor separa propor um objetivo e autorizar movimento.\nExige três predições consecutivas da mesma região, confiança suficiente, profundidade válida e limites de operação.\nEGO-Planner usa a ocupação local para otimizar uma trajetória B-spline suave e dinamicamente viável.\nA propriedade de convex hull das B-splines permite trabalhar com restrições nos pontos de controle;\no suporte local limita a região alterada por cada atualização. Não é uma garantia geral de segurança.\nO planner não precisa construir um ESDF completo. Replaneja à medida que o mapa se atualiza.\nRAPTOR é a política pré-treinada que recebe estado e setpoint e gera saídas de motor,\nsem retreinar para o airframe do paper. A política e o planner rodam entre as consultas lentas ao VLM.\nEste é o contraste essencial entre grounding semântico, planejamento geométrico e controle físico.",
+      "source": "Tayar et al., VLN on the Fly, IMAV 2026 · arXiv:2609.20191v2 · Sections 3.2–3.4"
+    },
+    {
+      "number": 7,
+      "title": "The paper demonstrates onboard flight",
+      "seconds": 40,
+      "appendix": false,
+      "notes_pt": "[0:40] Os resultados nesta página são publicados, não nossos. Foram 15 voos, três objetos, cinco por objeto:\n13/15 atingiram o alvo. A inferência INT4 em TensorRT no Jetson tem mediana de 0,79s em 1.865 consultas.\nRealSense RGB-D e OptiTrack no espaço interno controlado são hipóteses importantes.\nNão comparar os 87% de voo aos nossos 64% de ponto 3D: mudam tarefa, dados, tolerância e hardware.\nNos seis voos adicionais com obstáculos, apenas três chegaram ao alvo; não chamar os seis de sucessos.",
+      "source": "Tayar et al., VLN on the Fly, IMAV 2026 · arXiv:2609.20191v2 · Tables 1–2; experimental setup"
+    },
+    {
+      "number": 8,
+      "title": "Planned versus flown in clutter",
+      "seconds": 45,
+      "appendix": false,
+      "notes_pt": "[0:45] A figura mostra uma execução representativa: azul é plano, laranja é odometria executada.\nO gráfico não é o resultado agregado de todos os ensaios. A tabela cobre os quatro voos que executaram trajetória.\nNo total foram seis tentativas com obstáculos: três atingiram o alvo; uma parou a0,21m, fora do raio0,20m;\nduas não liberaram meta válida e permaneceram sem executar trajetória.\nMean tracking17,6cm resume médias por execução; p90 tracking36,3cm é a média dos p90 por execução,\nnão o p90 combinado de todas as amostras. O erro médio de goal é9,75cm nesses quatro voos.\nEsses são resultados do paper em voo, não nossos números offline.\nO espaço e a altitude são controlados, com OptiTrack; não generalizar para navegação arbitrária.",
+      "source": "Tayar et al., VLN on the Fly, IMAV 2026 · arXiv:2609.20191v2 · original Figure 5 and Table 5; four executed runs"
+    },
+    {
+      "number": 9,
+      "title": "Our study: recorded scenes and model reductions",
+      "seconds": 35,
+      "appendix": false,
+      "notes_pt": "[0:35] Usamos 67 casos já amostrados, 18 classes, de AmericanDiner e ArchVizTinyHouseDay.\nTodos os dez modelos recebem os mesmos casos, prompt e decoding greedy.\nFP16, bitsandbytes INT8, NF4 INT4 e magnitude pruning 20/50% sem retreino.\nDesktop RTX A2000 12GB; não é o motor TensorRT do Jetson.\nAmostra automática de dois ambientes, sem revisão independente completa e sem alvo ausente.\nOs três vídeos posteriores são sequências qualitativas separadas; não somar seus frames aos 67 casos.",
+      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md"
+    },
+    {
+      "number": 10,
+      "title": "Does the selected cell produce a coherent 3D point?",
+      "seconds": 50,
+      "appendix": false,
+      "notes_pt": "[0:50] A célula BOTTOM-CENTER do 4B INT4 é mostrada em azul na imagem da pia.\nO ponto escuro vem de projection.surface() com profundidade válida 0,25–4m e ao menos cinco pixels.\nÀ direita: projeção superior dos pontos observados no referencial da câmera, não o occupancy map do planner.\nCinza: cena; azul claro: classe semântica pia; ponto escuro: surface(); triângulo: câmera.\nErro = menor distância euclidiana 3D desse ponto à classe solicitada no GT, aqui aproximadamente 0,17m.\nSR@1m conta casos com erro <=1m. Rejeição, NONE, confiança<0,5 e célula vazia são falha.\nEste ponto é ANTES do standoff e do limite de deslocamento da meta; a métrica não avalia goal final,\nconsenso temporal, planner, voo ou tracking. Uma classe pode conter múltiplas instâncias.",
+      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · sink, P006 frame 65 · camera X/Z projection"
+    },
+    {
+      "number": 11,
+      "title": "Inspect the predictions in motion",
+      "seconds": 40,
+      "appendix": false,
+      "notes_pt": "[0:40] Deixar os três GIFs/vídeos rodarem. São 60 observações reais consecutivas por clip, 10Hz.\nA inferência foi feita offline em cada frame; reprodução a 10fps não é taxa de inferência.\nContorno claro: máscara GT. Ponto branco: surface(). Linha azul no piso e marcador de parada:\ndireção geométrica de aproximação até 0,8m antes do ponto surface(), não B-spline do planner.\nO desenho ignora o limite de 1,5m por meta; o gate real limita cada etapa a no máximo 1,5m.\nO piso é estimado por clip (percentil1 da altura da profundidade); a linha é ilustrativa.\nA câmera segue o dataset e não responde aos comandos. Não é trajetória executada.\nSR por frame: banco 30/60; geladeira 43/60; cama 55/60. A referência melhor célula obtém 45/60,54/60,59/60.\nNão usar esses frames correlacionados para aumentar o n do estudo principal.",
+      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · 4B INT4 · three separate 60-frame sequences"
+    },
+    {
+      "number": 12,
+      "title": "Within 1 m does not guarantee the correct surface",
+      "seconds": 25,
+      "appendix": false,
+      "notes_pt": "[0:25] Mostrar duas falhas de naturezas diferentes. À esquerda, frame46 tem ponto próximo ao objeto:\npassa SR@1m, mas aparece nas prateleiras ao lado da geladeira. A tolerância não prova seleção exata.\nÀ direita, frame75 tem erro>1m e falha no próprio critério numérico.\nÉ por isso que o pedido original do Felipe de olhar os exemplos é essencial.\nNão escolher só exemplos bonitos nem chamar SR@1m de precisão de instância.\nO caminho azul é geométrico, não o caminho do planner.",
+      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · house-fridge frames 46 and 75"
+    },
+    {
+      "number": 13,
+      "title": "How much quality survives model reduction?",
+      "seconds": 55,
+      "appendix": false,
+      "notes_pt": "[0:55] Comparar 2B e4B FP16: 37% versus64%. Usar acaso29% e sempre centro34% como referências.\nNo4B, INT4:60% vs64%, 3,50GiB vs8,67GiB; queda observada4p.p. e economia60%.\nINT8 economiza42% mas latência11,3s,27% acima do FP16 neste backend.\nPruning20%:61%, mesma memória e tempo. Pruning50%:zero respostas válidas.\nPruning aqui zera matrizes densas sem retreino e não usa kernels esparsos.\nIntervalos são Wilson95%; casos correlacionados por cena/classes e amostra pequena limitam inferência.\nMcNemar exato FP16 vsINT4 p=0,45; ausência de significância não demonstra equivalência.\nDados completos de dez variantes ficam no arquivo results.csv do projeto.",
+      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · 67 paired cases; latency: 12 cases/config; memory: peak PyTorch allocation"
+    },
+    {
+      "number": 14,
+      "title": "Memory–quality trade-off",
+      "seconds": 45,
+      "appendix": false,
+      "notes_pt": "[0:45] Y é SR@1m, X é pico alocado no PyTorch. Cor separa tamanho, forma separa técnica.\nPontos preenchidos e linha clara: fronteira empírica nestes dois eixos, sem significância estatística implícita.\nA linha é guia entre configurações discretas. Escolha depende do orçamento:2B INT4 cabe em1,97GiB mas30%;\n4B INT4 chega60% com3,50GiB. 4B FP16 chega64% com8,67GiB.\nOs intervalos de sucesso estão na tabela e nos arquivos do projeto; não afirmar dominância robusta à incerteza.\nA região mediana é qualidade parecida com muita memória economizada.",
+      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · point estimates; filled markers = observed Pareto front"
+    },
+    {
+      "number": 15,
+      "title": "Latency–quality trade-off",
+      "seconds": 35,
+      "appendix": false,
+      "notes_pt": "[0:35] Dez variantes em sequência na GPU1, mesmos12casos: uma consulta de warmup por configuração,\nseguida por uma medição em cada um dos12casos.\nOutras cargas do laboratório continuaram ativas. Loading excluído; não há energia/TTFT.\nINT8 custa11,3s; o backend bitsandbytes não garante ganho de velocidade com menos bits.\nFP16 8,91s eINT4 8,59s: diferença pequena, não anunciar aceleração comprovada.\nPoda não oferece ganho neste armazenamento denso.\nPara tempo real o limite de3s do gate importa mais do que esta pequena diferença.",
+      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · point estimates; filled markers = observed Pareto front"
+    },
+    {
+      "number": 16,
+      "title": "The local map can accept—or reject—a goal",
+      "seconds": 45,
+      "appendix": false,
+      "notes_pt": "[0:45] Esta é uma demonstração separada do gate e planner reais em loop com simulação simplificada.\nÀ esquerda: resposta MIDDLE-RIGHT roteirizada no cômodo reconstruído, esfera com controlador posição/velocidade, objetivo1,5m.\nO planner reportou accepted e reached cerca10,1s depois, erro final~2cm. Um controlador experimental de yaw, separado do planner original, girou a câmera cerca35 graus. Os quadros intermediários são interpolados a partir de poses registradas.\nÀ direita: MIDDLE-LEFT seleciona uma superfície da classe sofá, mas a meta fica em espaço inflado/ocupado;\no planner rejeita e não há trajetória. Isso ilustra a diferença entre selecionar objeto e ter meta viável.\nA reconstrução é parcial e visual-only, sem colisões verificadas. Não prova voo, segurança de colisão,\nreconhecimento do modelo ou dinâmica de quadrotor. A linha é spline planejada, sem teste de oclusão.\nOs testes Isaac não geraram câmera válida; não são parte da evidência de sucesso.\nNão é necessário executar simulações novas para mostrar este diagnóstico com esses limites.",
+      "source": "Isolated MuJoCo/ROS diagnostics · simulation/mujoco/README.md · scripted regions; no VLM"
+    },
+    {
+      "number": 17,
+      "title": "Desktop inference is still too slow for the live gate",
+      "seconds": 25,
+      "appendix": false,
+      "notes_pt": "[0:25] Medianas das variantes desktop:7,6–11,3s por consulta. A janela de freshness é3s.\nAté a inferência mais rápida já ultrapassa a janela, antes de aquisição/transporte.\nOs vídeos são playback offline, não VLM em tempo real. Não alterar timestamps para fingir operação ao vivo.\nA mediana0,79s do paper usa Jetson TensorRT com outro caminho de execução.\nDemo pronta agora: inspeção e playback dos dados; simulação simplificada roteirizada opcional.\nPara prometer demo ao vivo completa precisa inferência rápida com stamps reais e integração alvo validada.\nIsso exige trabalho novo de implantação, não mais variantes desta ablação.",
+      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · region_gate.yaml freshness limit; paper timing is a separate implementation"
+    },
+    {
+      "number": 18,
+      "title": "What the evidence supports",
+      "seconds": 35,
+      "appendix": false,
+      "notes_pt": "[0:35] Fechar com três ideias.1) O4B localiza melhor os alvos deste piloto do que2B:64vs37%.\n2) INT4 tem60% menos VRAM e perda observada4p.p.; candidato de memória, sem equivalência provada.\n3) Inspeção visual e geometria são necessárias: uma métrica de tolerância não prova voo nem superfície exata.\nNão concluir que2B nunca funciona; os voos do paper usam2B em outra distribuição/implementação.\nPróximo passo para deployment é latência e integração; mais execuções aleatórias não resolvem isso.\nAbrir perguntas; método completo e tabela detalhada ficam nos arquivos do projeto.",
+      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md"
+    },
+    {
       "number": 19,
-      "title": "Appendix · Evidence boundaries",
-      "seconds": 0,
-      "appendix": true,
-      "notes_pt": "Apêndice opcional. Checklist de afirmações: \n- Qualidade:67casos,2ambientes,18classes,sem alvo ausente,amostragem automática sem revisão total.\n- Definição: classe semântica pode conter múltiplas instâncias; erro é ponto surface() pré-standoff.\n- 95%Wilson não incorpora todas as dependências por cena nem comprova equivalência.\n- McNemar exato4B vs2B p=0,000277; FP16vsINT4 p=0,453. Exploratório, comparações múltiplas não corrigidas.\n- Latência:12casos/config,um warmup/um repeat,mesma GPU1,outros processos do laboratório ativos.\n- Dados gravados não respondem aos comandos; gráficos e vídeos não estabelecem tracking.\n- Simulação simplificada separada,com escolhas roteirizadas;sem modelo de quadrotor/colisão validado.\n- Novas execuções só são necessárias para ampliar as afirmações:Jetson/tempo real/voo/representatividade.",
-      "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · review/VALIDATION.md; simulation/mujoco/README.md"
+      "title": "References and reproducibility",
+      "seconds": 10,
+      "appendix": false,
+      "notes_pt": "[0:10] Paper e repositório permitem rastrear métodos e mídias. O pacote local contém resultados congelados,\nfontes, GIFs/MP4s e scripts de montagem. Encerrar a apresentação.\nAs figuras do paper preservam seus rótulos originais. Todos os rótulos novos são Arial.",
+      "source": "Sources are linked in the editable deck and the repository bundle."
     }
   ],
   "animations": [
     {
-      "slide": 7,
+      "slide": 11,
       "media": "assets/diner-seat.mp4",
       "poster": "assets/diner-seat-poster.png",
       "x": 0.65,
@@ -164,7 +164,7 @@
       "h": 3.65
     },
     {
-      "slide": 7,
+      "slide": 11,
       "media": "assets/house-fridge.mp4",
       "poster": "assets/house-fridge-poster.png",
       "x": 4.55,
@@ -173,7 +173,7 @@
       "h": 3.65
     },
     {
-      "slide": 7,
+      "slide": 11,
       "media": "assets/house-bed.mp4",
       "poster": "assets/house-bed-poster.png",
       "x": 8.45,
@@ -182,7 +182,7 @@
       "h": 3.65
     },
     {
-      "slide": 12,
+      "slide": 16,
       "media": "assets/living-turn.mp4",
       "poster": "assets/living-turn-poster.png",
       "x": 1.1,
@@ -191,6 +191,6 @@
       "h": 4.6
     }
   ],
-  "main_slides": 15,
-  "main_duration_seconds": 705
+  "main_slides": 19,
+  "main_duration_seconds": 725
 }

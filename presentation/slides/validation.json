@@ -1,7 +1,7 @@
 {
   "slides": 19,
-  "main_slides": 15,
-  "main_route_seconds": 705,
+  "main_slides": 19,
+  "main_route_seconds": 725,
   "all_editable_text_font": "Arial",
   "notes_slides": 19,
   "bounds_check": "passed",
@@ -10,22 +10,22 @@
   ],
   "animations": [
     {
-      "slide": 7,
+      "slide": 11,
       "asset": "diner-seat.gif",
       "frames": 60
     },
     {
-      "slide": 7,
+      "slide": 11,
       "asset": "house-fridge.gif",
       "frames": 60
     },
     {
-      "slide": 7,
+      "slide": 11,
       "asset": "house-bed.gif",
       "frames": 60
     },
     {
-      "slide": 12,
+      "slide": 16,
       "asset": "living-turn.gif",
       "frames": 127
     }
@@ -40,5 +40,7 @@
       127
     ]
   },
-  "review": "All slide previews visually inspected; metric lane checked numbers and supplied two note corrections."
+  "review": "All slide previews visually inspected; metric lane checked numbers and supplied two note corrections.",
+  "revision": "Single continuous route; grid promoted; paper geometry, planning and clutter flight results added.",
+  "google_order_and_notes_checked": true
 }

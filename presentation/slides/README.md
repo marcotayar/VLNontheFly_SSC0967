@@ -2,7 +2,7 @@
 
 [Open the editable Google Slides presentation](https://docs.google.com/presentation/d/19wsqt8cw_0M2i1Xeps5nVfL5FPzKUU5cRW9_Ni1HRao/edit).
 
-English slides with Portuguese speaker notes. The main route has 15 slides and approximately 12 minutes of planned speech, leaving room within a 10–15 minute presentation for demonstrations and transitions. Four optional appendix slides hold the full table, recorded-path metric, paper grid ablation and evidence boundaries.
+English slides with Portuguese speaker notes. The presentation is one continuous sequence of 19 slides, with approximately 12 minutes of planned speech plus transitions within the 10–15 minute slot. The opening explains the paper: architecture, 3×3-grid choice, pinhole backprojection, safety supervision, EGO-Planner, RAPTOR and published flight/tracking results. There is no appendix section; the full experimental table and secondary analyses remain in the project files.
 
 ## Open or present
 
@@ -27,13 +27,13 @@ Latency is preprocessing plus generation on an RTX A2000, excluding model loadin
 
 The three dataset clips each contain 60 consecutive observations at 10 Hz; inference ran offline. Their blue lines illustrate approach directions to the 0.8 m standoff and ignore the real gate's 1.5 m per-goal cap. They are not the planner's spline or executed trajectories. Their floor height is estimated per clip. The 180 video frames are separate from the 67-case quantitative evaluation.
 
-Slide 12 contrasts a successful **scripted** simulation goal with a rejected scripted sofa goal. The accepted case uses an incomplete textured reconstruction, a force-controlled spherical body and an experimental simulation yaw controller. The camera rerender interpolates 55 recorded poses; intermediate images are synthetic, not additional sensor observations. No VLM runs, the selected surface is not verified as a named object, and the scene is not a validated collision model. This does not establish quadrotor flight, object-following or obstacle avoidance.
+Slide 16 contrasts a successful **scripted** simulation goal with a rejected scripted sofa goal. The accepted case uses an incomplete textured reconstruction, a force-controlled spherical body and an experimental simulation yaw controller. The camera rerender interpolates 55 recorded poses; intermediate images are synthetic, not additional sensor observations. No VLM runs, the selected surface is not verified as a named object, and the scene is not a validated collision model. This does not establish quadrotor flight, object-following or obstacle avoidance.
 
 The recorded-future-path score is a secondary analysis over 22/67 cases with a visible path. The dataset motion was not collected to follow the requested object, so it addresses a different question from object grounding. Equal scores in this sample do not prove that the metric cannot distinguish other models or tasks.
 
 ## Coordination and sufficiency
 
-The metrics lane reviewed the figures, table, case examples and notes against raw outputs and judged the material sufficient for the course. Two factual note corrections were incorporated: warmup is per configuration; the geometric video overlay is not the capped sequence of planner goals. A supplied turning render was integrated into the simulation slide and synchronized with Google Slides.
+The metrics lane reviewed the figures, table, case examples and notes against raw outputs and judged the material sufficient for the course. The revised structure brings the 3×3 analysis into slide 4 and adds geometry/planning theory and the paper’s planned-versus-flown Figure 5/Table 5. Two factual note corrections were incorporated: warmup is per configuration; the geometric video overlay is not the capped sequence of planner goals. A supplied turning render was integrated into the simulation slide and synchronized with Google Slides.
 
 No further ablation runs are required to support the bounded offline claims shown here. Demonstrating a live VLM stack would require a sufficiently fast inference path with genuine capture timestamps and validated downstream integration. Broader accuracy claims would require reviewed, diverse held-out cases and absent-target tests. Flight and collision-safety claims require representative dynamics, geometry and control validation. These are separate future objectives, not prerequisites for presenting the existing offline study.
 
@@ -41,7 +41,7 @@ The private WhatsApp audio transcripts and screenshots are not included in this 
 
 ## Sources
 
-- Tayar et al., *VLN on the Fly: An Onboard Vision-Language Navigation Stack for Aerial Robots*, IMAV 2026, [arXiv:2609.20191v2](https://arxiv.org/pdf/2609.20191). Slides 1–4 and appendix 18 reuse the original figures or project-page images with attribution.
+- Tayar et al., *VLN on the Fly: An Onboard Vision-Language Navigation Stack for Aerial Robots*, IMAV 2026, [arXiv:2609.20191v2](https://arxiv.org/pdf/2609.20191). Slides 1–8 reuse the original figures or project-page images with attribution.
 - [Official project page](https://vln-on-the-fly.github.io/): task examples and experimental-setup images.
 - [TartanAir](https://tartanair.org/): RGB, GT depth, semantic classes and recorded poses used in the local experiments. Dataset-derived media illustrate the evaluation.
 - Repository experiment method: eval/README.md, eval/waypoint_metrics.py, eval/path_in_cell.py.

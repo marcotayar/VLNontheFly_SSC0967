@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Editable Arial/blue deck. Uses committed evidence/assets; never runs a model."""
 from pathlib import Path
-import json, math, html
+import json, math, html, re
 from PIL import Image
 from pptx import Presentation
 from pptx.util import Inches, Pt
@@ -85,7 +85,7 @@ def table(s,headers,data,x,y,widths,row_h=.60,size=18,highlight=None):
         yy=y+.66+i*row_h
         if highlight is not None and i==highlight:rect(s,x,yy-.04,total,row_h,PALE)
         for j,v in enumerate(row):
-            text(s,str(v),x+sum(widths[:j])+.1,yy,widths[j]-.18,row_h-.06,size,
+            text(s,str(v),x+sum(widths[:j])+.1,yy,widths[j]-.18,row_h-.06,14 if str(v)=="Mean" else size,
                  bold=(highlight==i),c=BLUE if highlight==i else INK)
         line(s,x,yy+row_h-.03,x+total,yy+row_h-.03,"E4E9EF",.6)
 
@@ -132,6 +132,52 @@ A figura preserva cores, rótulos e tipografia originais por ser material do pap
 picture(s,"paper-stack.png",.6,1.22,12.1,4.9)
 text(s,"Instruction + RGB → image cell → 3D goal → trajectory → motors",.8,6.38,11.8,.4,22,c=BLUE)
 
+s=slide("Why use a 3 × 3 grid?",paper+" · original Figure 4 and Table 3",
+"""[0:40] No paper:1x1 tem94%goalválido mas não discrimina espacialmente objetos;
+3x3 tem100%e jitter0,70m;5x5 tem100%e jitter1,27m;pixel único15%e jitter1,16m.
+Esses números são replay dos logs do paper, com definição de valid-goal distinta do nosso SR@1m.
+O paper usa mediana da célula no raio do centro; o surface() do repositório seleciona ponto observado próximo
+à mediana de profundidade. Essa diferença é mais um motivo para não chamar nossa implementação de reprodução exata.""",40)
+picture(s,"paper-grounding.png",.7,1.23,11.9,3.22)
+table(s,["Readout","Valid-goal rate","Selection jitter (m)"],
+[["3 × 3 cell","100%","0.70"],["5 × 5 cell","100%","1.27"],["Single pixel","15%","1.16"]],
+.85,4.68,[5.4,3.2,3.0],.47,18)
+
+
+s=slide("From a cell to a 3D goal",paper+" · Section 3.1, Equation 1",
+"""[0:50] Explicar o modelo pinhole, sem transformar a apresentação em uma derivação longa.
+u,v são o centro da célula; d é a mediana das profundidades válidas; fx,fy e cx,cy são os intrínsecos.
+A retroprojeção converte a direção da imagem e a distância em coordenadas métricas da câmera.
+Depois, rotação e translação da pose levam o ponto ao referencial do mapa.
+Profundidade inválida rejeita a meta e a altitude é mantida numa banda estreita.
+No paper, a mediana é atribuída ao raio do centro da célula. O surface() do repositório escolhe um ponto
+observado próximo da mediana: distinguir as duas implementações quando chegarmos à nossa avaliação.
+Uma célula correta não garante uma profundidade do objeto; o fundo da célula pode dominar.""",50)
+picture(s,"paper-task-bin.png",.7,1.45,5.35,4.45)
+text(s,"Pinhole backprojection",6.7,1.5,5.8,.45,23,True,BLUE)
+text(s,"X = d · (u − cx) / fx\nY = d · (v − cy) / fy\nZ = d",6.75,2.35,5.55,1.9,27)
+text(s,"d: median valid depth\n(fx, fy, cx, cy): camera intrinsics",6.75,4.75,5.65,1.0,19,c=GRAY)
+text(s,"Image cell + depth → camera point → map goal",.85,6.45,11.8,.4,24,True,BLUE)
+
+s=slide("From a target to feasible motion",paper+" · Sections 3.2–3.4",
+"""[1:00] O supervisor separa propor um objetivo e autorizar movimento.
+Exige três predições consecutivas da mesma região, confiança suficiente, profundidade válida e limites de operação.
+EGO-Planner usa a ocupação local para otimizar uma trajetória B-spline suave e dinamicamente viável.
+A propriedade de convex hull das B-splines permite trabalhar com restrições nos pontos de controle;
+o suporte local limita a região alterada por cada atualização. Não é uma garantia geral de segurança.
+O planner não precisa construir um ESDF completo. Replaneja à medida que o mapa se atualiza.
+RAPTOR é a política pré-treinada que recebe estado e setpoint e gera saídas de motor,
+sem retreinar para o airframe do paper. A política e o planner rodam entre as consultas lentas ao VLM.
+Este é o contraste essencial entre grounding semântico, planejamento geométrico e controle físico.""",60)
+picture(s,"paper-setup_clutter.png",.65,1.45,6.25,4.85)
+for y,head,body in [
+    (1.5,"Safety supervisor","3 consistent predictions\nValid depth + operating bounds"),
+    (3.15,"EGO-Planner","Local occupancy → B-spline\nSmooth, dynamically feasible setpoints"),
+    (4.8,"RAPTOR","Pretrained policy:\nvehicle state + setpoint → motors")]:
+    text(s,head,7.35,y,5.2,.4,23,True,BLUE)
+    text(s,body,7.35,y+.55,5.2,.95,19)
+text(s,"Different stages, different update rates",.8,6.55,11.9,.3,21,c=GRAY)
+
 s=slide("The paper demonstrates onboard flight",paper+" · Tables 1–2; experimental setup",
 """[0:50] Os resultados nesta página são publicados, não nossos. Foram 15 voos, três objetos, cinco por objeto:
 13/15 atingiram o alvo. A inferência INT4 em TensorRT no Jetson tem mediana de 0,79s em 1.865 consultas.
@@ -142,6 +188,25 @@ picture(s,"paper-setup_open.png",.6,1.35,7.5,4.85)
 metric(s,"13 / 15","Flights reaching the target",8.65,1.55,3.9)
 metric(s,"0.79 s","Median onboard VLM latency",8.65,3.65,3.9)
 text(s,"RealSense RGB-D · OptiTrack · Jetson Orin NX",.75,6.45,11.8,.35,19,c=GRAY)
+
+
+s=slide("Planned versus flown in clutter",paper+" · original Figure 5 and Table 5; four executed runs",
+"""[0:45] A figura mostra uma execução representativa: azul é plano, laranja é odometria executada.
+O gráfico não é o resultado agregado de todos os ensaios. A tabela cobre os quatro voos que executaram trajetória.
+No total foram seis tentativas com obstáculos: três atingiram o alvo; uma parou a0,21m, fora do raio0,20m;
+duas não liberaram meta válida e permaneceram sem executar trajetória.
+Mean tracking17,6cm resume médias por execução; p90 tracking36,3cm é a média dos p90 por execução,
+não o p90 combinado de todas as amostras. O erro médio de goal é9,75cm nesses quatro voos.
+Esses são resultados do paper em voo, não nossos números offline.
+O espaço e a altitude são controlados, com OptiTrack; não generalizar para navegação arbitrária.""",45)
+picture(s,"paper-planned-flown.png",.65,1.35,5.9,4.95)
+text(s,"Executed runs · errors in cm",6.95,1.35,5.6,.45,19,c=GRAY)
+table(s,["Run","Goal","Mean track.","p90 track."],
+[["1","0.00","14.5","18.6"],["2","18.3","15.1","26.4"],
+ ["3","20.7","29.9","79.1"],["4","0.00","10.9","21.2"],
+ ["Mean","9.75","17.6","36.3"]],
+6.85,2.05,[.85,1.5,1.7,1.8],.61,18,4)
+text(s,"6 trials: 3 reached · 1 stopped short · 2 held position",.8,6.5,11.9,.4,21,True,BLUE)
 
 s=slide("Our study: recorded scenes and model reductions",ours,
 """[0:45] Usamos 67 casos já amostrados, 18 classes, de AmericanDiner e ArchVizTinyHouseDay.
@@ -207,7 +272,7 @@ Pruning20%:61%, mesma memória e tempo. Pruning50%:zero respostas válidas.
 Pruning aqui zera matrizes densas sem retreino e não usa kernels esparsos.
 Intervalos são Wilson95%; casos correlacionados por cena/classes e amostra pequena limitam inferência.
 McNemar exato FP16 vsINT4 p=0,45; ausência de significância não demonstra equivalência.
-Dados completos de dez variantes no apêndice.""",65)
+Dados completos de dez variantes ficam no arquivo results.csv do projeto.""",65)
 keys=["2b-fp16","4b-fp16","4b-prune20","4b-prune50","4b-int8","4b-int4"]
 data=[[name(k),pct(ROWS[k])+" ["+ci(ROWS[k])+"]",
        f'{ROWS[k]["median_latency_s"]:.1f}',f'{ROWS[k]["peak_vram_gib"]:.2f}'] for k in keys]
@@ -239,7 +304,7 @@ s=pareto_slide("Memory–quality trade-off","waypoint-pareto-vram-clean","Peak a
 Pontos preenchidos e linha clara: fronteira empírica nestes dois eixos, sem significância estatística implícita.
 A linha é guia entre configurações discretas. Escolha depende do orçamento:2B INT4 cabe em1,97GiB mas30%;
 4B INT4 chega60% com3,50GiB. 4B FP16 chega64% com8,67GiB.
-Os intervalos de sucesso estão na tabela/apêndice; não afirmar dominância robusta à incerteza.
+Os intervalos de sucesso estão na tabela e nos arquivos do projeto; não afirmar dominância robusta à incerteza.
 A região mediana é qualidade parecida com muita memória economizada.""",55)
 text(s,"4B INT4: −60% VRAM\nObserved SR change: −4 pp",8.85,6.10,3.9,.65,19,True,BLUE)
 
@@ -291,7 +356,7 @@ s=slide("What the evidence supports",ours,
 3) Inspeção visual e geometria são necessárias: uma métrica de tolerância não prova voo nem superfície exata.
 Não concluir que2B nunca funciona; os voos do paper usam2B em outra distribuição/implementação.
 Próximo passo para deployment é latência e integração; mais execuções aleatórias não resolvem isso.
-Abrir perguntas e usar apêndice para protocolo/tabela/path-in-cell/limites.""",45)
+Abrir perguntas; método completo e tabela detalhada ficam nos arquivos do projeto.""",45)
 for y,n,head,body in [(1.60,"01","Model capacity matters","4B FP16: 64%  ·  2B FP16: 37%"),
                        (3.25,"02","INT4 is a strong memory-saving candidate","−60% allocated VRAM  ·  observed −4 pp"),
                        (4.90,"03","Inspect the whole chain","Object → cell → 3D point → feasible goal")]:
@@ -301,7 +366,7 @@ for y,n,head,body in [(1.60,"01","Model capacity matters","4B FP16: 64%  ·  2B 
 
 s=slide("References and reproducibility","Sources are linked in the editable deck and the repository bundle.",
 """[0:15] Paper e repositório permitem rastrear métodos e mídias. O pacote local contém resultados congelados,
-fontes, GIFs/MP4s e scripts de montagem. Encerrar a parte principal; apêndices são opcionais.
+fontes, GIFs/MP4s e scripts de montagem. Encerrar a apresentação.
 As figuras do paper preservam seus rótulos originais. Todos os rótulos novos são Arial.""",15)
 refs=[
 ("VLN on the Fly","Tayar et al. · IMAV 2026 · arXiv:2609.20191v2","https://arxiv.org/pdf/2609.20191"),
@@ -313,71 +378,21 @@ for i,(title,subtitle,url) in enumerate(refs):
     box.text_frame.paragraphs[0].runs[0].hyperlink.address=url
     text(s,subtitle,.85,y+.55,11.7,.45,19,c=GRAY)
 
-# Optional backup slides are deliberately outside the 10–15 minute route.
-s=slide("Appendix · All ten configurations",ours+" · frozen snapshot in results.csv",
-"""Apêndice opcional. Tabela completa para perguntas. A memória é pico PyTorch alocado, não VRAM total do dispositivo.
-Latência12casos, sucesso67casos. Poda FP16, não combinada com quantização.
-Resultados completos e per-case estão nos scripts de avaliação. Nenhum dado sensível é incluído.""",0,True)
-keys=list(ROWS)
-data=[[name(k),pct(ROWS[k])+" ["+ci(ROWS[k])+"]",
-       f'{ROWS[k]["median_latency_s"]:.1f}',f'{ROWS[k]["peak_vram_gib"]:.2f}'] for k in keys]
-table(s,["Variant","SR@1 m [95% CI]","Latency (s)","VRAM (GiB)"],data,.7,1.25,[4.3,3.35,2.05,2.1],.44,15,5)
-text(s,"Wilson intervals describe this pilot; correlated cases and scene selection limit generalization.",.85,6.65,11.7,.27,16,c=GRAY)
 
-s=slide("Appendix · Recorded motion is a different target",ours+" · eval/path_in_cell.py · 1-second horizon",
-"""Apêndice opcional. Formalização da sugestão dos áudios: projetar posições T+1..T+10 na imagemT;
-pontuar1 se a célula aceita contiver ao menos uma posição projetada. Só22dos67casos têm caminho visível.
-Outros45não entram no denominador. Sempre centro36%, modelos basais2B/4B27%, acaso17%.
-Os22 incluem correlação de frames/classes. Nesta amostra a métrica não separa2B e4B.
-A limitação da tarefa é que o movimento da câmera não foi condicionado à instrução de buscar o objeto.
-Usar como análise secundária; distância ao objeto GT responde melhor à pergunta principal.
-Oracle100% é construção por definição, não desempenho real.""",0,True)
-metric(s,"22 / 67","Cases with visible future motion",.85,1.55,5.5)
-text(s,"Does the selected cell contain\nat least one future camera position?",7.0,1.65,5.3,1.3,25,True,BLUE)
-table(s,["Reference / model","Path in cell"],[
-["2B FP16 / 4B FP16","27% [13–48]"],
-["4B INT8 / 4B INT4","27% [13–48]"],
-["Always CENTER / random","36% / 17%"]],.85,3.75,[7.8,3.75],.62,20)
-text(s,"The recorded trajectory was not collected to reach the requested object.",.9,6.55,11.7,.35,20,c=GRAY)
-
-s=slide("Appendix · Why use a 3 × 3 grid?",paper+" · original Figure 4 and Table 3",
-"""Apêndice opcional. No paper:1x1 tem94%goalválido mas não discrimina espacialmente objetos;
-3x3 tem100%e jitter0,70m;5x5 tem100%e jitter1,27m;pixel único15%e jitter1,16m.
-Esses números são replay dos logs do paper, com definição de valid-goal distinta do nosso SR@1m.
-O paper usa mediana da célula no raio do centro; o surface() do repositório seleciona ponto observado próximo
-à mediana de profundidade. Essa diferença é mais um motivo para não chamar nossa implementação de reprodução exata.""",0,True)
-picture(s,"paper-grounding.png",.7,1.35,11.9,3.75)
-table(s,["Readout","Valid-goal rate","Selection jitter (m)"],
-[["3 × 3 cell","100%","0.70"],["5 × 5 cell","100%","1.27"],["Single pixel","15%","1.16"]],
-.85,5.12,[5.4,3.2,3.0],.43,17)
-
-s=slide("Appendix · Evidence boundaries",ours+" · review/VALIDATION.md; simulation/mujoco/README.md",
-"""Apêndice opcional. Checklist de afirmações:
-- Qualidade:67casos,2ambientes,18classes,sem alvo ausente,amostragem automática sem revisão total.
-- Definição: classe semântica pode conter múltiplas instâncias; erro é ponto surface() pré-standoff.
-- 95%Wilson não incorpora todas as dependências por cena nem comprova equivalência.
-- McNemar exato4B vs2B p=0,000277; FP16vsINT4 p=0,453. Exploratório, comparações múltiplas não corrigidas.
-- Latência:12casos/config,um warmup/um repeat,mesma GPU1,outros processos do laboratório ativos.
-- Dados gravados não respondem aos comandos; gráficos e vídeos não estabelecem tracking.
-- Simulação simplificada separada,com escolhas roteirizadas;sem modelo de quadrotor/colisão validado.
-- Novas execuções só são necessárias para ampliar as afirmações:Jetson/tempo real/voo/representatividade.""",0,True)
-items=[
-("Quality","67 cases · two environments · semantic-class targets"),
-("Timing","12 cases per variant · one measured repeat · shared workstation"),
-("Statistics","FP16 vs INT4: exact paired p = 0.45; equivalence untested"),
-("Recorded video","Camera motion follows the dataset, independently of commands"),
-("Simulation","Scripted regions · simplified body · no validated quadrotor dynamics")]
-for i,(head,body) in enumerate(items):
-    y=1.45+i*1.03
-    text(s,head,.85,y,2.05,.6,21,True,BLUE)
-    text(s,body,3.0,y,9.55,.7,21)
-    if i<4:line(s,.85,y+.82,12.45,y+.82,"E4E9EF",.7)
+# One continuous 19-slide route; no backup/appendix section.
+route_seconds=[20,30,40,40,50,60,40,45,35,50,40,25,55,45,35,45,25,35,10]
+assert len(P.slides)==len(route_seconds)==19
+for i,(meta,seconds) in enumerate(zip(slides_meta,route_seconds)):
+    meta["seconds"]=seconds
+    meta["appendix"]=False
+    meta["notes_pt"]=re.sub(r"^\[\d+:\d+\]",f"[{seconds//60}:{seconds%60:02d}]",meta["notes_pt"])
+    P.slides[i].notes_slide.notes_text_frame.text=meta["notes_pt"]
 
 P.save(HERE/"VLN_on_the_Fly_SSC0967.pptx")
 (HERE/"deck.json").write_text(json.dumps({"slides":slides_meta,"animations":animations,
-    "main_slides":15,"main_duration_seconds":sum(x["seconds"] for x in slides_meta)},
+    "main_slides":len(P.slides),"main_duration_seconds":sum(x["seconds"] for x in slides_meta)},
     ensure_ascii=False,indent=2)+"\n")
-notes=["# Speaker notes\n\nMain route: 15 slides, "+str(sum(x["seconds"] for x in slides_meta))+" seconds (about 12 minutes, plus transitions).\n"]
+notes=["# Speaker notes\n\nMain route: "+str(len(P.slides))+" slides, "+str(sum(x["seconds"] for x in slides_meta))+" seconds (about 12 minutes, plus transitions).\n"]
 for x in slides_meta:
     notes.append(f'## {x["number"]}. {x["title"]}\n\n{x["notes_pt"]}\n')
 (HERE/"speaker-notes.md").write_text("\n".join(notes))

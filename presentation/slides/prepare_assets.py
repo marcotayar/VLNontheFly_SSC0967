@@ -61,6 +61,7 @@ crops = {
     "paper-hero.png": (0, (315, 179.7, 558, 333.5)),
     "paper-stack.png": (2, (54, 51, 558, 245)),
     "paper-grounding.png": (4, (104.4, 54, 507.7, 204.5)),
+    "paper-planned-flown.png": (5, (63, 61, 288, 265)),
 }
 for name, (page, rect) in crops.items():
     pdf[page].get_pixmap(matrix=pymupdf.Matrix(4, 4),

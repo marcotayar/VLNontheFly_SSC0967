@@ -100,6 +100,11 @@
     "sha256": "b320255e71a5d254fa15869f83204bb20fc91a9d5ae17d8cb99b62ac1607d6d8"
   },
   {
+    "file": "paper-planned-flown.png",
+    "bytes": 112380,
+    "sha256": "b567cf331c87cfd1755f33fece32f16df78c9c7034f1ea73e12b02b0a604d2f5"
+  },
+  {
     "file": "paper-setup_clutter.png",
     "bytes": 1243001,
     "sha256": "531a68aaeabab9bc0a78e6b44cd3c3e2b3436224d14223f5a2fa05515a834b9d"

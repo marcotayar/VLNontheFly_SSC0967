@@ -83,7 +83,7 @@ assets=[{"file":p.name,"bytes":p.stat().st_size,
          "sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
         for p in sorted((H/"assets").iterdir()) if p.is_file()]
 (H/"assets-manifest.json").write_text(json.dumps(assets,indent=2)+"\n")
-qa={"slides":19,"main_slides":15,"main_route_seconds":deck["main_duration_seconds"],
+qa={"slides":19,"main_slides":deck["main_slides"],"main_route_seconds":deck["main_duration_seconds"],
     "all_editable_text_font":"Arial","notes_slides":19,"bounds_check":"passed",
     "pdf_font_names":sorted({f[3] for pg in doc for f in pg.get_fonts()}),
     "animations":animated,"google_import_checked":{"slides":19,"notes_slides":19,
