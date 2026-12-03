@@ -23,7 +23,9 @@ def main():
     timestamps=np.array([p['time_s'] for p in frames]); positions=np.array([p['position'] for p in frames]);qs=np.array([p['quaternion_wxyz'] for p in frames]);rotations=Rotation.from_quat(qs[:,[1,2,3,0]]);slerp=Slerp(timestamps,rotations)
     model=mujoco.MjModel.from_xml_string(run_living.XML.replace('offwidth="480" offheight="480"','offwidth="640" offheight="640"'));data=mujoco.MjData(model);renderer=mujoco.Renderer(model,height=640,width=640)
     output=Path(args.output);output.parent.mkdir(parents=True,exist_ok=True)
-    proc=subprocess.Popen(['ffmpeg','-v','error','-y','-f','rawvideo','-pixel_format','rgb24','-video_size','640x640','-framerate',str(args.fps),'-i','-','-c:v','libx264','-preset','fast','-crf','17','-pix_fmt','yuv420p','-movflags','+faststart',str(output)],stdin=subprocess.PIPE)
+    writer=cv2.VideoWriter(str(output),cv2.VideoWriter_fourcc(*'mp4v'),args.fps,(640,640))
+    if not writer.isOpened():
+        renderer.close();raise RuntimeError('video writer unavailable')
     count=0
     try:
         for t in np.arange(start,end,1/args.fps):
@@ -40,9 +42,8 @@ def main():
                 if len(line)>1:runs.append(line)
                 for line in runs:
                     pol=np.array(line,np.int32).reshape(-1,1,2);cv2.polylines(img,[pol],False,(215,235,255),8,cv2.LINE_AA);cv2.polylines(img,[pol],False,(20,105,220),5,cv2.LINE_AA)
-            proc.stdin.write(np.ascontiguousarray(img).tobytes());count+=1
+            writer.write(cv2.cvtColor(img,cv2.COLOR_RGB2BGR));count+=1
     finally:
-        proc.stdin.close();code=proc.wait();renderer.close()
-    if code:raise RuntimeError(f'ffmpeg failed: {code}')
+        writer.release();renderer.close()
     print(json.dumps({'output':str(output),'frames':count,'fps':args.fps,'source_camera_poses':len(frames),'method':'simulated camera poses interpolated from recorded run; no new observations; planned path projected without occlusion test'}))
 if __name__=='__main__':main()

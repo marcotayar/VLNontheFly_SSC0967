@@ -68,6 +68,15 @@ def main():
                 cmd=state['command'];target=np.array(cmd['position']) if cmd else initial;desired_v=np.array(cmd['velocity']) if cmd else np.zeros(3)
                 accel=3*(target-data.qpos[:3])+2*(desired_v-data.qvel[:3]);accel=np.clip(accel,-1.0,1.0)
                 data.xfrc_applied[body,:3]=accel+[0,0,9.81];data.xfrc_applied[body,3:]=0
+                # Optional experimental controller: rotate toward the fixed accepted
+                # goal while translating. This is not the repository planner's yaw.
+                if os.environ.get('VLN_SIM_FACE_GOAL')=='1' and state['goals'] and cmd:
+                    direction=np.array(state['goals'][0][:2])-data.qpos[:2]
+                    if np.linalg.norm(direction)>.3:
+                        desired_yaw=math.atan2(direction[1],direction[0]);q=data.qpos[3:7]
+                        yaw=math.atan2(2*(q[0]*q[3]+q[1]*q[2]),1-2*(q[2]*q[2]+q[3]*q[3]))
+                        err=math.atan2(math.sin(desired_yaw-yaw),math.cos(desired_yaw-yaw))
+                        data.xfrc_applied[body,5]=np.clip(.18*err-.09*data.qvel[5],-.12,.12)
                 steps=min(int(dt/.01),20)
                 for _ in range(steps):mujoco.mj_step(model,data)
                 last=now
@@ -90,7 +99,7 @@ def main():
                 state['trace'].append({'time_s':now-start,'position':data.qpos[:3].tolist(),'velocity':data.qvel[:3].tolist(),'command':state['command']});last_trace=now
             if any(e.get('status')=='reached' or e.get('status','').startswith(('failed:','rejected:')) for e in state['events']):break
             time.sleep(.001)
-        state['method']=f'MuJoCo multi-frame reconstructed living room, incomplete non-colliding scene, simplified force-driven sphere, real gate/planner, scripted {region} responses; no VLM';state['simulated_time_s']=float(data.time)
+        state['method']=f'MuJoCo multi-frame reconstructed living room, incomplete non-colliding scene, simplified force-driven sphere, real gate/planner, scripted {region} responses; no VLM';state['simulated_time_s']=float(data.time);state['experimental_yaw_controller']=os.environ.get('VLN_SIM_FACE_GOAL')=='1'
         (output/'result.json').write_text(json.dumps(state,indent=2)+'\n');print(json.dumps({k:state[k] for k in ('method','events','goals','frames','contacts','simulated_time_s')}),flush=True)
     finally:
         renderer.close();node.destroy_node();gate.destroy_node();bridge.destroy_node();rclpy.shutdown();planner.terminate()
