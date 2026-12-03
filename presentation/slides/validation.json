@@ -1,9 +1,9 @@
 {
-  "slides": 21,
-  "main_slides": 21,
-  "main_route_seconds": 810,
+  "slides": 19,
+  "main_slides": 19,
+  "main_route_seconds": 705,
   "all_editable_text_font": "Arial",
-  "notes_slides": 21,
+  "notes_slides": 19,
   "bounds_check": "passed",
   "pdf_font_names": [
     "BAAAAA+ArialMT"
@@ -25,14 +25,14 @@
       "frames": 60
     },
     {
-      "slide": 18,
+      "slide": 16,
       "asset": "living-turn.gif",
       "frames": 127
     }
   ],
   "google_import_checked": {
-    "slides": 21,
-    "notes_slides": 21,
+    "slides": 19,
+    "notes_slides": 19,
     "animated_gifs_preserved": [
       60,
       60,
@@ -40,5 +40,5 @@
       127
     ]
   },
-  "review": "All slide previews visually inspected; Google order and all notes checked. New technique slides and revised table reviewed as native Google thumbnails; metric lane checked interventions against runner and metadata. Rejection card checked against planner log and occupancyDiagnostic reason codes."
+  "review": "All slide previews visually inspected; Google order and all notes checked. Technique explanation slides removed at user request; result table and charts retained. Rejection card checked against planner log and occupancyDiagnostic reason codes."
 }

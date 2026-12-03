@@ -53,7 +53,7 @@
       "title": "The paper demonstrates onboard flight",
       "seconds": 40,
       "appendix": false,
-      "notes_pt": "[0:40] Os resultados nesta página são publicados, não nossos. Foram 15 voos, três objetos, cinco por objeto:\n13/15 atingiram o alvo. A inferência INT4 em TensorRT no Jetson tem mediana de 0,79s em 1.865 consultas.\nRealSense RGB-D e OptiTrack no espaço interno controlado são hipóteses importantes.\nNão comparar os 87% de voo aos nossos 64% de ponto 3D: mudam tarefa, dados, tolerância e hardware.\nNos seis voos adicionais com obstáculos, apenas três chegaram ao alvo; não chamar os seis de sucessos.",
+      "notes_pt": "[0:40] Os resultados nesta página são publicados, não nossos. Foram 15 voos, três objetos, cinco por objeto:\n13/15 atingiram o alvo. A inferência INT4 em TensorRT no Jetson tem mediana de 0,79s em 1.865 consultas.\nRealSense RGB-D, pose externa OptiTrack e altitude fixa no espaço interno controlado são hipóteses importantes.\nO grounding só vê o frame atual, sem memória espacial: um alvo fora do campo de visão precisa primeiro entrar nele.\nOs dois insucessos dos15voos pararam curtos quando o alvo saiu da imagem, impedindo refinamento da meta.\nNão comparar os 87% de voo aos nossos 64% de ponto 3D: mudam tarefa, dados, tolerância e hardware.\nNos seis voos adicionais com obstáculos, apenas três chegaram ao alvo; não chamar os seis de sucessos.",
       "source": "Tayar et al., VLN on the Fly, IMAV 2026 · arXiv:2609.20191v2 · Tables 1–2; experimental setup"
     },
     {
@@ -98,22 +98,6 @@
     },
     {
       "number": 13,
-      "title": "Quantization: same checkpoint, fewer bits per weight",
-      "seconds": 55,
-      "appendix": false,
-      "notes_pt": "[0:55] Conectar com a aula: quantização reduz a precisão da representação, sem remover parâmetros.\nFP16 é a referência, 16 bits por peso em ponto flutuante; aqui não é FP32.\nAs barras contam bits de UM peso elegível: não representam toda a memória da GPU.\nINT8 usa load_in_8bit=True: LLM.int8 do bitsandbytes, com caminho FP16 para outliers.\nO exemplo abaixo é quantização simétrica escalar ilustrativa: q=round(w/s), reconstrução s*q.\nCom s=0,02, w=0,83 vira q=42 e aproximação0,84. Não são valores extraídos do modelo nem a escala real do backend.\nNF4 usa um código de4 bits entre16 níveis não uniformes, mais escala do bloco.\nNosso bnb_4bit_compute_dtype é FP16: os pesos são decodificados para cálculo em FP16.\nO rótulo INT4 da tabela é abreviação para NF4; não significa toda a inferência com aritmética inteira de4bits.\nA conversão usa as camadas lineares suportadas pelo backend, com as exclusões padrão;\nseu escopo é diferente da poda restrita aos blocos de linguagem. Não fizemos auditoria módulo a módulo do encoder visual.\nA conversão é no carregamento, depois do pré-treino: sem QAT, calibração supervisionada ou fine-tuning.\nNormas, metadados, ativações e partes não convertidas também ocupam memória; não prometer redução exata2x/4x do total.\nFonte técnica: https://huggingface.co/docs/transformers/en/quantization/bitsandbytes",
-      "source": "Implementation: ablation/run.py · Transformers / bitsandbytes · numerical example is illustrative"
-    },
-    {
-      "number": 14,
-      "title": "Pruning: set small weights to zero",
-      "seconds": 50,
-      "appendix": false,
-      "notes_pt": "[0:50] Conectar com a máscara de pesos vista na aula. Mostrar uma matriz de dez pesos.\nNa poda20%, ordenamos os módulos dos pesos e zeramos os dois menores: -0,02 e0,06.\nA máscara é0 quando |w|<=limiar do percentil e1 nos demais; W_podado=W*mask elemento a elemento.\nO limiar é calculado SEPARADAMENTE em cada matriz linear dos blocos language_model.layers.\n20% e50% são frações dessas matrizes elegíveis; não de todos os parâmetros do VLM.\nEmpates no limiar podem zerar ligeiramente mais pesos. O encoder visual não é alvo desta regra.\nAplicamos uma única vez após carregar em FP16, sem treino ou recuperação depois da poda.\nOs tensores continuam do mesmo tamanho, em formato denso FP16. Não removemos camadas, canais ou neurônios.\nNão há armazenamento esparso nem kernels esparsos. Logo, introduzir zeros não gera economia automática de memória/tempo.\nA aula também mostra poda durante treinamento e pipelines que recuperam acurácia; nosso teste é uma intervenção mais simples.\n50% usa a mesma regra com limiar maior; as respostas válidas colapsaram neste teste.\nPrecisaríamos outro estudo de fine-tuning/estrutura/kernels para avaliar uma implementação de poda eficiente.",
-      "source": "Implementation: ablation/run.py · per-layer unstructured magnitude pruning · toy matrix, not measured weights"
-    },
-    {
-      "number": 15,
       "title": "How much quality survives model reduction?",
       "seconds": 45,
       "appendix": false,
@@ -121,7 +105,7 @@
       "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · 67 paired cases; latency: 12 cases/config; memory: peak PyTorch allocation"
     },
     {
-      "number": 16,
+      "number": 14,
       "title": "Memory–quality trade-off",
       "seconds": 35,
       "appendix": false,
@@ -129,7 +113,7 @@
       "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · point estimates; filled markers = observed Pareto front"
     },
     {
-      "number": 17,
+      "number": 15,
       "title": "Latency–quality trade-off",
       "seconds": 30,
       "appendix": false,
@@ -137,7 +121,7 @@
       "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · point estimates; filled markers = observed Pareto front"
     },
     {
-      "number": 18,
+      "number": 16,
       "title": "The local map can accept—or reject—a goal",
       "seconds": 45,
       "appendix": false,
@@ -145,7 +129,7 @@
       "source": "Isolated MuJoCo/ROS diagnostics · simulation/mujoco/README.md · scripted regions; no VLM"
     },
     {
-      "number": 19,
+      "number": 17,
       "title": "Desktop inference is still too slow for the live gate",
       "seconds": 25,
       "appendix": false,
@@ -153,7 +137,7 @@
       "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md · region_gate.yaml freshness limit; paper timing is a separate implementation"
     },
     {
-      "number": 20,
+      "number": 18,
       "title": "What the evidence supports",
       "seconds": 35,
       "appendix": false,
@@ -161,7 +145,7 @@
       "source": "Our offline study · TartanAir V2 · RTX A2000 · eval/README.md"
     },
     {
-      "number": 21,
+      "number": 19,
       "title": "References and reproducibility",
       "seconds": 10,
       "appendix": false,
@@ -198,7 +182,7 @@
       "h": 3.65
     },
     {
-      "slide": 18,
+      "slide": 16,
       "media": "assets/living-turn.mp4",
       "poster": "assets/living-turn-poster.png",
       "x": 1.1,
@@ -207,6 +191,6 @@
       "h": 4.6
     }
   ],
-  "main_slides": 21,
-  "main_duration_seconds": 810
+  "main_slides": 19,
+  "main_duration_seconds": 705
 }

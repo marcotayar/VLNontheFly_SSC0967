@@ -2,7 +2,7 @@
 
 [Open the editable Google Slides presentation](https://docs.google.com/presentation/d/19wsqt8cw_0M2i1Xeps5nVfL5FPzKUU5cRW9_Ni1HRao/edit).
 
-English slides with Portuguese speaker notes. The presentation is one continuous sequence of 21 slides, with approximately 13.5 minutes of planned speech plus transitions within the 10–15 minute slot. The opening explains the paper: architecture, 3×3-grid choice, pinhole backprojection, safety supervision, EGO-Planner, RAPTOR and published flight/tracking results. There is no appendix section; the full experimental table and secondary analyses remain in the project files.
+English slides with Portuguese speaker notes. The presentation is one continuous sequence of 19 slides, with approximately 12 minutes of planned speech plus transitions within the 10–15 minute slot. The opening explains the paper: architecture, 3×3-grid choice, pinhole backprojection, safety supervision, EGO-Planner, RAPTOR and published flight/tracking results. There is no appendix section; the full experimental table and secondary analyses remain in the project files.
 
 ## Open or present
 
@@ -10,7 +10,7 @@ English slides with Portuguese speaker notes. The presentation is one continuous
 - VLN_on_the_Fly_SSC0967.pdf: static handout; animations appear as still images.
 - index.html: offline browser presentation. Open it locally; arrow keys navigate, F toggles fullscreen and N shows speaker notes. The browser version plays the corresponding local MP4 files.
 - speaker-notes.md: speaking script, timings, definitions and limits.
-- contact-sheet-01-10.jpg / contact-sheet-11-21.jpg: visual review of the whole deck.
+- contact-sheet-01-10.jpg / contact-sheet-11-19.jpg: visual review of the whole deck.
 - google-slides.json: canonical Google Slides link. No additional sharing grants were added.
 
 Arial, white backgrounds and blue accents follow the supplied KAN presentation. Newly produced media are free of explanatory text; slide labels remain editable. Original scientific figures keep their published labels and colours.
@@ -27,13 +27,13 @@ Latency is preprocessing plus generation on an RTX A2000, excluding model loadin
 
 The three dataset clips each contain 60 consecutive observations at 10 Hz; inference ran offline. Their blue lines illustrate approach directions to the 0.8 m standoff and ignore the real gate's 1.5 m per-goal cap. They are not the planner's spline or executed trajectories. Their floor height is estimated per clip. The 180 video frames are separate from the 67-case quantitative evaluation.
 
-Slide 18 contrasts a successful **scripted** simulation goal with a separate rejected scripted MIDDLE-LEFT test. The right-hand card reports logged map checks: start clear, goal in an inflated obstacle, no trajectory generated. It replaces the distorted still image, whose blue dot marked the selected surface rather than the approach goal. The specific diagnostic is inflation; unknown_or_occupied is the broader public status string. The card is not an occupancy-map image. The logged rejection may reflect reconstruction artifacts and does not establish a physical obstacle or sofa inaccessibility. The accepted case uses an incomplete textured reconstruction, a force-controlled spherical body and an experimental simulation yaw controller. The camera rerender interpolates 55 recorded poses; intermediate images are synthetic, not additional sensor observations. No VLM runs, the selected surface is not verified as a named object, and the scene is not a validated collision model. This does not establish quadrotor flight, object-following or obstacle avoidance.
+Slide 16 contrasts a successful **scripted** simulation goal with a separate rejected scripted MIDDLE-LEFT test. The right-hand card reports logged map checks: start clear, goal in an inflated obstacle, no trajectory generated. It replaces the distorted still image, whose blue dot marked the selected surface rather than the approach goal. The specific diagnostic is inflation; unknown_or_occupied is the broader public status string. The card is not an occupancy-map image. The logged rejection may reflect reconstruction artifacts and does not establish a physical obstacle or sofa inaccessibility. The accepted case uses an incomplete textured reconstruction, a force-controlled spherical body and an experimental simulation yaw controller. The camera rerender interpolates 55 recorded poses; intermediate images are synthetic, not additional sensor observations. No VLM runs, the selected surface is not verified as a named object, and the scene is not a validated collision model. This does not establish quadrotor flight, object-following or obstacle avoidance.
 
 The recorded-future-path score is a secondary analysis over 22/67 cases with a visible path. The dataset motion was not collected to follow the requested object, so it addresses a different question from object grounding. Equal scores in this sample do not prove that the metric cannot distinguish other models or tasks.
 
 ## What each reduction changes
 
-Slides 13–14 explain the interventions before the results table (slide 15), following the supplied lecture decks' sequence of numerical representation, a worked example and weight masking. The diagrams are original illustrative examples, not extracted weights.
+The presentation keeps the results table (slide 13) and Pareto charts (slides 14–15). The two dedicated quantization/pruning explanation slides were removed at the user's request. Implementation details remain here for reference.
 
 | Comparison | Actual intervention |
 | --- | --- |
@@ -49,9 +49,9 @@ Implementation: ablation/run.py. Technical reference: [Transformers bitsandbytes
 
 ## Coordination and sufficiency
 
-The metrics lane reviewed the figures, table, case examples and notes against raw outputs and judged the material sufficient for the course. The revised structure brings the 3×3 analysis into slide 4 and adds geometry/planning theory and the paper’s planned-versus-flown Figure 5/Table 5. Two factual note corrections were incorporated: warmup is per configuration; the geometric video overlay is not the capped sequence of planner goals. A supplied turning render was integrated into the simulation slide and synchronized with Google Slides. The rejection card was checked directly against data/mujoco/living-map-reason/planner.log and occupancyDiagnostic() in mira_vln_ego/src/grid_map.cpp; its exact map check is frozen in evidence.json.
+The metrics lane reviewed the figures, table, case examples and notes against raw outputs and judged the material sufficient for the course. The revised structure brings the 3×3 analysis into slide 4 and adds geometry/planning theory and the paper’s planned-versus-flown Figure 5/Table 5. All are in the main sequence. A subsequent paper review made modularity rationale (slide3), median-depth rationale (slide5) and fixed-altitude/external-pose/no-spatial-memory limits (slide7) explicit on screen. Two factual note corrections were incorporated: warmup is per configuration; the geometric video overlay is not the capped sequence of planner goals. A supplied turning render was integrated into the simulation slide and synchronized with Google Slides. The rejection card was checked directly against data/mujoco/living-map-reason/planner.log and occupancyDiagnostic() in mira_vln_ego/src/grid_map.cpp; its exact map check is frozen in evidence.json.
 
-The metrics lane also checked the new intervention descriptions against the runner and result metadata; no further runs were needed for this teaching revision.
+The metrics lane checked the intervention descriptions against the runner and result metadata. Removing the explanatory slides does not change the experiments or results.
 
 No further ablation runs are required to support the bounded offline claims shown here. Demonstrating a live VLM stack would require a sufficiently fast inference path with genuine capture timestamps and validated downstream integration. Broader accuracy claims would require reviewed, diverse held-out cases and absent-target tests. Flight and collision-safety claims require representative dynamics, geometry and control validation. These are separate future objectives, not prerequisites for presenting the existing offline study.
 
@@ -79,4 +79,4 @@ The rendering command also needs LibreOffice. Install a genuine Arial font local
 
 prepare_assets.py is the optional collection step when the original ignored experimental data are present. It also needs OpenCV, FFmpeg and network access for the cited paper/project images. It reads existing results and rerenders/resizes their media; it does not rerun inference or simulation. Do not overwrite the frozen snapshot unintentionally when changing experiment results.
 
-Google Slides is an editable external copy: rerunning the local scripts does not automatically overwrite edits made there. After a deliberate content update, synchronize the affected text/media and review a fresh Google slide thumbnail. The native import was checked for all 21 slides and notes, and for preservation of the embedded GIF animations.
+Google Slides is an editable external copy: rerunning the local scripts does not automatically overwrite edits made there. After a deliberate content update, synchronize the affected text/media and review a fresh Google slide thumbnail. The native import was checked for all 19 slides and notes, and for preservation of the embedded GIF animations.

@@ -1,6 +1,6 @@
 # Speaker notes
 
-Main route: 21 slides, 810 seconds (about 13.5 minutes, plus transitions).
+Main route: 19 slides, 705 seconds (about 12 minutes, plus transitions).
 
 ## 1. VLN on the Fly
 
@@ -61,7 +61,9 @@ Este é o contraste essencial entre grounding semântico, planejamento geométri
 
 [0:40] Os resultados nesta página são publicados, não nossos. Foram 15 voos, três objetos, cinco por objeto:
 13/15 atingiram o alvo. A inferência INT4 em TensorRT no Jetson tem mediana de 0,79s em 1.865 consultas.
-RealSense RGB-D e OptiTrack no espaço interno controlado são hipóteses importantes.
+RealSense RGB-D, pose externa OptiTrack e altitude fixa no espaço interno controlado são hipóteses importantes.
+O grounding só vê o frame atual, sem memória espacial: um alvo fora do campo de visão precisa primeiro entrar nele.
+Os dois insucessos dos15voos pararam curtos quando o alvo saiu da imagem, impedindo refinamento da meta.
 Não comparar os 87% de voo aos nossos 64% de ponto 3D: mudam tarefa, dados, tolerância e hardware.
 Nos seis voos adicionais com obstáculos, apenas três chegaram ao alvo; não chamar os seis de sucessos.
 
@@ -121,39 +123,7 @@ passa SR@1m, mas aparece nas prateleiras ao lado da geladeira. A tolerância nã
 Não escolher só exemplos bonitos nem chamar SR@1m de precisão de instância.
 O caminho azul é geométrico, não o caminho do planner.
 
-## 13. Quantization: same checkpoint, fewer bits per weight
-
-[0:55] Conectar com a aula: quantização reduz a precisão da representação, sem remover parâmetros.
-FP16 é a referência, 16 bits por peso em ponto flutuante; aqui não é FP32.
-As barras contam bits de UM peso elegível: não representam toda a memória da GPU.
-INT8 usa load_in_8bit=True: LLM.int8 do bitsandbytes, com caminho FP16 para outliers.
-O exemplo abaixo é quantização simétrica escalar ilustrativa: q=round(w/s), reconstrução s*q.
-Com s=0,02, w=0,83 vira q=42 e aproximação0,84. Não são valores extraídos do modelo nem a escala real do backend.
-NF4 usa um código de4 bits entre16 níveis não uniformes, mais escala do bloco.
-Nosso bnb_4bit_compute_dtype é FP16: os pesos são decodificados para cálculo em FP16.
-O rótulo INT4 da tabela é abreviação para NF4; não significa toda a inferência com aritmética inteira de4bits.
-A conversão usa as camadas lineares suportadas pelo backend, com as exclusões padrão;
-seu escopo é diferente da poda restrita aos blocos de linguagem. Não fizemos auditoria módulo a módulo do encoder visual.
-A conversão é no carregamento, depois do pré-treino: sem QAT, calibração supervisionada ou fine-tuning.
-Normas, metadados, ativações e partes não convertidas também ocupam memória; não prometer redução exata2x/4x do total.
-Fonte técnica: https://huggingface.co/docs/transformers/en/quantization/bitsandbytes
-
-## 14. Pruning: set small weights to zero
-
-[0:50] Conectar com a máscara de pesos vista na aula. Mostrar uma matriz de dez pesos.
-Na poda20%, ordenamos os módulos dos pesos e zeramos os dois menores: -0,02 e0,06.
-A máscara é0 quando |w|<=limiar do percentil e1 nos demais; W_podado=W*mask elemento a elemento.
-O limiar é calculado SEPARADAMENTE em cada matriz linear dos blocos language_model.layers.
-20% e50% são frações dessas matrizes elegíveis; não de todos os parâmetros do VLM.
-Empates no limiar podem zerar ligeiramente mais pesos. O encoder visual não é alvo desta regra.
-Aplicamos uma única vez após carregar em FP16, sem treino ou recuperação depois da poda.
-Os tensores continuam do mesmo tamanho, em formato denso FP16. Não removemos camadas, canais ou neurônios.
-Não há armazenamento esparso nem kernels esparsos. Logo, introduzir zeros não gera economia automática de memória/tempo.
-A aula também mostra poda durante treinamento e pipelines que recuperam acurácia; nosso teste é uma intervenção mais simples.
-50% usa a mesma regra com limiar maior; as respostas válidas colapsaram neste teste.
-Precisaríamos outro estudo de fine-tuning/estrutura/kernels para avaliar uma implementação de poda eficiente.
-
-## 15. How much quality survives model reduction?
+## 13. How much quality survives model reduction?
 
 [0:45] Comparar 2B e4B FP16: 37% versus64%. Usar acaso29% e sempre centro34% como referências.
 No4B, INT4:60% vs64%, 3,50GiB vs8,67GiB; queda observada4p.p. e economia60%.
@@ -164,7 +134,7 @@ Intervalos são Wilson95%; casos correlacionados por cena/classes e amostra pequ
 McNemar exato FP16 vsINT4 p=0,45; ausência de significância não demonstra equivalência.
 Dados completos de dez variantes ficam no arquivo results.csv do projeto.
 
-## 16. Memory–quality trade-off
+## 14. Memory–quality trade-off
 
 [0:35] Y é SR@1m, X é pico alocado no PyTorch. Cor separa tamanho, forma separa técnica.
 Pontos preenchidos e linha clara: fronteira empírica nestes dois eixos, sem significância estatística implícita.
@@ -173,7 +143,7 @@ A linha é guia entre configurações discretas. Escolha depende do orçamento:2
 Os intervalos de sucesso estão na tabela e nos arquivos do projeto; não afirmar dominância robusta à incerteza.
 A região mediana é qualidade parecida com muita memória economizada.
 
-## 17. Latency–quality trade-off
+## 15. Latency–quality trade-off
 
 [0:30] Dez variantes em sequência na GPU1, mesmos12casos: uma consulta de warmup por configuração,
 seguida por uma medição em cada um dos12casos.
@@ -183,7 +153,7 @@ FP16 8,91s eINT4 8,59s: diferença pequena, não anunciar aceleração comprovad
 Poda não oferece ganho neste armazenamento denso.
 Para tempo real o limite de3s do gate importa mais do que esta pequena diferença.
 
-## 18. The local map can accept—or reject—a goal
+## 16. The local map can accept—or reject—a goal
 
 [0:45] Esta é uma demonstração separada do gate e planner reais em loop com simulação simplificada.
 À esquerda: resposta MIDDLE-RIGHT roteirizada no cômodo reconstruído, esfera com controlador posição/velocidade, objetivo1,5m.
@@ -203,7 +173,7 @@ reconhecimento do modelo ou dinâmica de quadrotor. A linha é spline planejada,
 Os testes Isaac não geraram câmera válida; não são parte da evidência de sucesso.
 Não é necessário executar simulações novas para mostrar este diagnóstico com esses limites.
 
-## 19. Desktop inference is still too slow for the live gate
+## 17. Desktop inference is still too slow for the live gate
 
 [0:25] Medianas das variantes desktop:7,6–11,3s por consulta. A janela de freshness é3s.
 Até a inferência mais rápida já ultrapassa a janela, antes de aquisição/transporte.
@@ -213,7 +183,7 @@ Demo pronta agora: inspeção e playback dos dados; simulação simplificada rot
 Para prometer demo ao vivo completa precisa inferência rápida com stamps reais e integração alvo validada.
 Isso exige trabalho novo de implantação, não mais variantes desta ablação.
 
-## 20. What the evidence supports
+## 18. What the evidence supports
 
 [0:35] Fechar com três ideias.1) O4B localiza melhor os alvos deste piloto do que2B:64vs37%.
 2) INT4 tem60% menos VRAM e perda observada4p.p.; candidato de memória, sem equivalência provada.
@@ -222,7 +192,7 @@ Não concluir que2B nunca funciona; os voos do paper usam2B em outra distribuiç
 Próximo passo para deployment é latência e integração; mais execuções aleatórias não resolvem isso.
 Abrir perguntas; método completo e tabela detalhada ficam nos arquivos do projeto.
 
-## 21. References and reproducibility
+## 19. References and reproducibility
 
 [0:10] Paper e repositório permitem rastrear métodos e mídias. O pacote local contém resultados congelados,
 fontes, GIFs/MP4s e scripts de montagem. Encerrar a apresentação.

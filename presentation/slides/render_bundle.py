@@ -12,10 +12,11 @@ subprocess.run(["libreoffice","-env:UserInstallation=file:///tmp/vln-slides-lo-p
                 str(H/"VLN_on_the_Fly_SSC0967.pptx")],check=True,timeout=60)
 doc=pymupdf.open(H/"VLN_on_the_Fly_SSC0967.pdf")
 preview=H/"preview";preview.mkdir(exist_ok=True)
+for old in preview.glob("slide-*.png"): old.unlink()
 for i,page in enumerate(doc):
     page.get_pixmap(matrix=pymupdf.Matrix(1.3,1.3)).save(preview/f"slide-{i+1:02}.png")
 for old in H.glob("contact-sheet-*.jpg"): old.unlink()
-for first,last in [(0,10),(10,21)]:
+for first,last in [(0,10),(10,19)]:
     sheet=Image.new("RGB",(1500,450*((last-first+1)//2)),"#e2e2e2")
     draw=ImageDraw.Draw(sheet)
     for k,i in enumerate(range(first,last)):
@@ -59,7 +60,7 @@ show(Number(location.hash.slice(1)||1)-1);
 </script></html>"""
 (H/"index.html").write_text(template.replace("__SLIDES__","\n".join(sections)).replace("__METADATA__",json.dumps(deck["slides"],ensure_ascii=False).replace("</","<\\/")))
 ppt=Presentation(H/"VLN_on_the_Fly_SSC0967.pptx")
-assert len(doc)==len(ppt.slides)==len(deck["slides"])==21
+assert len(doc)==len(ppt.slides)==len(deck["slides"])==19
 fonts=set()
 for i,s in enumerate(ppt.slides,1):
     assert s.notes_slide.notes_text_frame.text.strip(),("missing notes",i)
@@ -89,6 +90,6 @@ qa={"slides":len(ppt.slides),"main_slides":deck["main_slides"],"main_route_secon
     "pdf_font_names":sorted({f[3] for pg in doc for f in pg.get_fonts()}),
     "animations":animated,"google_import_checked":{"slides":len(ppt.slides),"notes_slides":len(ppt.slides),
     "animated_gifs_preserved":[60,60,60,127]},
-    "review":"All slide previews visually inspected; Google order and all notes checked. New technique slides and revised table reviewed as native Google thumbnails; metric lane checked interventions against runner and metadata. Rejection card checked against planner log and occupancyDiagnostic reason codes."}
+    "review":"All slide previews visually inspected; Google order and all notes checked. Technique explanation slides removed at user request; result table and charts retained. Rejection card checked against planner log and occupancyDiagnostic reason codes."}
 (H/"validation.json").write_text(json.dumps(qa,indent=2)+"\n")
 print(json.dumps(qa,indent=2))

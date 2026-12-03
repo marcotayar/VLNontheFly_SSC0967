@@ -6,7 +6,7 @@ from pptx import Presentation
 from pptx.enum.shapes import MSO_SHAPE_TYPE
 H=Path(__file__).resolve().parent
 args=argparse.ArgumentParser(description=__doc__)
-args.add_argument("--techniques",action="store_true",help="export current quantization, pruning and results slides")
+args.add_argument("--techniques",action="store_true",help="export the results table")
 args.add_argument("--rejection",action="store_true",help="export only the right-hand logged rejection card, preserving the left GIF")
 opts=args.parse_args(); mode=opts.techniques; rejection=opts.rejection
 OUT=H.parents[1]/("data/slides-google-v4" if rejection else "data/slides-google-v3" if mode else "data/slides-google-v2")
@@ -15,9 +15,9 @@ P=Presentation(H/"VLN_on_the_Fly_SSC0967.pptx")
 items=[(4,"p18","paper-grounding.png"),(5,"vln_projection_v2","paper-task-bin.png"),
        (6,"vln_motion_v2","paper-setup_clutter.png"),(8,"vln_clutter_v2","paper-planned-flown.png")]
 if mode:
-    items=[(13,"vln_quantization_v3",None),(14,"vln_pruning_v3",None),(15,"p9",None)]
+    items=[(13,"p9",None)]
 if rejection:
-    items=[(18,"p12",None)]
+    items=[(16,"p12",None)]
 def rgb(c):
     return {"red":c[0]/255,"green":c[1]/255,"blue":c[2]/255}
 def placement(sh):
