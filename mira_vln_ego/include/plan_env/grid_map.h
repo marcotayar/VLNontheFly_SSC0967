@@ -4,6 +4,7 @@
 #include <cstdint>
 #include <memory>
 #include <vector>
+#include <string>
 
 class GridMap {
 public:
@@ -15,6 +16,7 @@ public:
   double getResolution() const { return resolution_; }
   bool getInflateOccupancy(const Vec &p) const;
   int occupancyDiagnostic(const Vec &p) const;
+  bool writeDiagnosticSlice(const std::string &path, double z) const;
   bool beginScan(const Vec &sensor, uint32_t stamp_ms);
   void ray(const Vec &origin, const Vec &end, bool hit);
   void finishScan(const Vec &body);

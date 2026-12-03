@@ -13,6 +13,7 @@
 #include <array>
 #include <chrono>
 #include <cstring>
+#include <cstdlib>
 
 using Vec = Eigen::Vector3d;
 using Cloud = sensor_msgs::msg::PointCloud2;
@@ -196,6 +197,10 @@ class Planner {
     if (!target.allFinite() || d > max_goal_) { status("rejected:outside_local_horizon"); return; }
     const bool target_blocked = map_->getInflateOccupancy(target);
     const bool position_blocked = map_->getInflateOccupancy(position_);
+    if (const char *snapshot = std::getenv("VLN_MAP_SNAPSHOT")) {
+      const bool saved = map_->writeDiagnosticSlice(snapshot, target.z());
+      RCLCPP_INFO(node_->get_logger(), "diagnostic occupancy slice %s: %s", saved ? "saved" : "failed", snapshot);
+    }
     if (target_blocked || position_blocked) {
       RCLCPP_INFO(node_->get_logger(), "goal map check: goal_blocked=%d start_blocked=%d goal_reason=%d start_reason=%d", target_blocked, position_blocked, map_->occupancyDiagnostic(target), map_->occupancyDiagnostic(position_));
       status("rejected:unknown_or_occupied"); return;

@@ -2,6 +2,8 @@
 #include <algorithm>
 #include <cmath>
 #include <limits>
+#include <fstream>
+#include <iomanip>
 #include <stdexcept>
 
 GridMap::GridMap(double resolution, Id dimensions, double radius, unsigned free_memory_ms)
@@ -44,6 +46,33 @@ int GridMap::occupancyDiagnostic(const Vec &p) const {
   if (c.evidence >= 0) return 2;
   if (stamp_ms_ - c.last_free > free_memory_ms_) return 3;
   return 0;
+}
+
+// Optional diagnostic snapshot, called synchronously from the planner goal callback.
+// It does not update evidence or alter the planner's occupancy checks.
+bool GridMap::writeDiagnosticSlice(const std::string &path, double z) const {
+  if (!initialized_ || !std::isfinite(z)) return false;
+  const int iz = static_cast<int>(std::floor((z - lower_.z()) / resolution_));
+  if (iz < 0 || iz >= size_.z()) return false;
+  std::ofstream out(path);
+  if (!out) return false;
+  out << std::setprecision(17);
+  out << "# resolution_m," << resolution_ << "\n# lower_x_m," << lower_.x()
+      << "\n# lower_y_m," << lower_.y() << "\n# lower_z_m," << lower_.z()
+      << "\n# slice_z_index," << iz << "\n# slice_z_min_m," << lower_.z() + iz * resolution_
+      << "\n# slice_z_max_m," << lower_.z() + (iz + 1) * resolution_
+      << "\n# requested_z_m," << z << "\n# map_stamp_ms," << stamp_ms_
+      << "\n# free_memory_ms," << free_memory_ms_ << "\n";
+  out << "ix,iy,x_center_m,y_center_m,evidence,inflated_count,last_free_ms,age_ms,occupancy_reason\n";
+  for (int x = 0; x < size_.x(); ++x) for (int y = 0; y < size_.y(); ++y) {
+    const Id id(x,y,iz); const Cell &c = cells_[offset(id)];
+    const uint32_t age = stamp_ms_ - c.last_free;
+    const int reason = c.inflated ? 1 : c.evidence >= 0 ? 2 : age > free_memory_ms_ ? 3 : 0;
+    out << x << ',' << y << ',' << lower_.x() + (x + .5) * resolution_ << ','
+        << lower_.y() + (y + .5) * resolution_ << ',' << static_cast<int>(c.evidence) << ','
+        << c.inflated << ',' << c.last_free << ',' << age << ',' << reason << '\n';
+  }
+  return static_cast<bool>(out);
 }
 
 bool GridMap::beginScan(const Vec &sensor, uint32_t stamp_ms) {
