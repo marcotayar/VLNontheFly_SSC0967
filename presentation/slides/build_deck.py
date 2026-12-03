@@ -388,18 +388,33 @@ s=slide("The local map can accept—or reject—a goal",
 """[0:55] Esta é uma demonstração separada do gate e planner reais em loop com simulação simplificada.
 À esquerda: resposta MIDDLE-RIGHT roteirizada no cômodo reconstruído, esfera com controlador posição/velocidade, objetivo1,5m.
 O planner reportou accepted e reached cerca10,1s depois, erro final~2cm. Um controlador experimental de yaw, separado do planner original, girou a câmera cerca35 graus. Os quadros intermediários são interpolados a partir de poses registradas.
-À direita: MIDDLE-LEFT seleciona uma superfície da classe sofá, mas a meta fica em espaço inflado/ocupado;
-o planner rejeita e não há trajetória. Isso ilustra a diferença entre selecionar objeto e ter meta viável.
+À direita: um ensaio SEPARADO, P003 frame25, com MIDDLE-LEFT roteirizado.
+O cartão mostra o diagnóstico registrado em living-map-reason/planner.log, não um desenho do mapa:
+goal_blocked=1, start_blocked=0, goal_reason=1, start_reason=0.
+grid_map.cpp define reason1 como obstáculo inflado e0 como livre. Portanto o motivo específico é inflação, não unknown.
+O ponto da superfície selecionada é [-1,1813;1,9156;0,6573]m; a meta enviada é [-0,7614;1,2346;1,2]m.
+São pontos diferentes: o gate aplica standoff e restrições da meta, incluindo altitude.
+Não confundir um ponto no sofá com a meta de aproximação. Não existe trajetória nesse ensaio rejeitado.
+A reconstrução parcial contém buracos e superfícies deformadas; esse diagnóstico não demonstra
+um obstáculo físico real, a inacessibilidade do sofá, nem uma falha de grounding do VLM.
+A decisão pode depender de artefatos da reconstrução; o mapa voxel completo não foi retido para este slide.
 A reconstrução é parcial e visual-only, sem colisões verificadas. Não prova voo, segurança de colisão,
 reconhecimento do modelo ou dinâmica de quadrotor. A linha é spline planejada, sem teste de oclusão.
 Os testes Isaac não geraram câmera válida; não são parte da evidência de sucesso.
 Não é necessário executar simulações novas para mostrar este diagnóstico com esses limites.""",55)
 text(s,"Scripted MIDDLE-RIGHT",.75,1.3,5.6,.4,22,True,BLUE)
-text(s,"Scripted MIDDLE-LEFT",7.2,1.3,5.4,.4,22,True,BLUE)
+text(s,"Separate MIDDLE-LEFT test",7.2,1.3,5.4,.4,22,True,BLUE)
 picture(s,"living-turn.gif",.75,1.85,5.3,4.6,True)
-picture(s,"scripted-sofa.png",7.2,1.85,5.3,4.6)
+rect(s,7.2,2.15,5.3,3.75,PALE)
+text(s,"Logged map check",7.45,2.45,4.8,.42,21,True,BLUE)
+text(s,"Start cell",7.45,3.25,2.0,.42,19,c=GRAY)
+text(s,"Clear",9.65,3.25,2.55,.42,20,True,BLUE)
+line(s,7.45,3.95,12.2,3.95)
+text(s,"Goal cell",7.45,4.2,2.0,.42,19,c=GRAY)
+text(s,"Inflated obstacle",9.65,4.2,2.55,.42,19,True,BLUE)
+text(s,"No trajectory generated",7.45,5.15,4.8,.42,21,True,BLUE)
 text(s,"Accepted → reached",.85,6.50,5.7,.35,21,True,BLUE)
-text(s,"Rejected: occupied / unknown",7.3,6.50,5.4,.35,21,True,BLUE)
+text(s,"Rejected before planning",7.3,6.50,5.4,.35,21,True,BLUE)
 
 s=slide("Desktop inference is still too slow for the live gate",ours+" · region_gate.yaml freshness limit; paper timing is a separate implementation",
 """[0:40] Medianas das variantes desktop:7,6–11,3s por consulta. A janela de freshness é3s.

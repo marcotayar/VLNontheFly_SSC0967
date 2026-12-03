@@ -186,6 +186,15 @@ for frame_name, idx in [("fridge-nearby-surface",30),("fridge-miss",59)]:
     ffmpeg(["-ss",str(idx/10),"-i",str(WP/"clips/house-fridge/4b-int4.mp4"),
             "-frames:v","1",str(ASSETS/(frame_name+".png"))])
     snapshot[frame_name]=clipdata["per_frame"][idx]
+map_log = (ROOT / "data/mujoco/living-map-reason/planner.log").read_text()
+map_check = next(row.split("goal map check: ",1)[1].strip() for row in map_log.splitlines() if "goal map check: " in row)
+assert map_check == "goal_blocked=1 start_blocked=0 goal_reason=1 start_reason=0", "Review changed map diagnostic before updating slide"
+snapshot["simulation_rejection"].update(
+    source_log="data/mujoco/living-map-reason/planner.log",
+    raw_map_check=map_check,
+    reason_code_definition="mira_vln_ego/src/grid_map.cpp occupancyDiagnostic: 0=free, 1=inflated obstacle",
+    interpretation_limit="Partial reconstructed geometry may contain artifacts; this does not establish a physical obstacle or sofa inaccessibility.",
+    slide_representation="Native text card of logged statuses; not an occupancy-map reconstruction.")
 write_json(HERE/"evidence.json", snapshot)
 
 # Asset checksums and provenance make the committed deck independently reviewable.

@@ -89,6 +89,6 @@ qa={"slides":len(ppt.slides),"main_slides":deck["main_slides"],"main_route_secon
     "pdf_font_names":sorted({f[3] for pg in doc for f in pg.get_fonts()}),
     "animations":animated,"google_import_checked":{"slides":len(ppt.slides),"notes_slides":len(ppt.slides),
     "animated_gifs_preserved":[60,60,60,127]},
-    "review":"All slide previews visually inspected; Google order and all notes checked. New technique slides and revised table reviewed as native Google thumbnails; metric lane checked interventions against runner and metadata."}
+    "review":"All slide previews visually inspected; Google order and all notes checked. New technique slides and revised table reviewed as native Google thumbnails; metric lane checked interventions against runner and metadata. Rejection card checked against planner log and occupancyDiagnostic reason codes."}
 (H/"validation.json").write_text(json.dumps(qa,indent=2)+"\n")
 print(json.dumps(qa,indent=2))

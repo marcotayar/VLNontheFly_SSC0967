@@ -1,6 +1,7 @@
 # Slides handoff — 2026-12-03
 
-**State:** completed revision explaining what each reduction changes, using the user's three Bonato lecture decks as teaching references. Same Google deck updated; local sources/PPTX/PDF/browser version synchronized. No experiments pending. Await user review.
+**State:** completed technique explanation (commit a5a6225) AND rejection-example clarification. Same Google deck updated; local sources/PPTX/PDF/browser synchronized. No new runs. Await user review.
+**Latest user concern:** rejection still looked strange. Verified living-map-reason/planner.log: start_blocked=0, goal_blocked=1, start_reason=0, goal_reason=1; grid_map.cpp maps1 to inflated obstacle. Blue dot was selected surface, NOT goal; distorted reconstruction cannot explain the map visually. Replaced right-hand still on slide18/p12 with native logged-status card: start clear, goal inflated, no trajectory. Label now Rejected before planning; separate MIDDLE-LEFT test. Do not claim physical obstruction/sofa inaccessibility; artifacts can cause rejection. Evidence snapshot includes raw check and provenance. --rejection exporter writes only right card to ignored data/slides-google-v4/, preserving left GIF.
 
 **Google:** https://docs.google.com/presentation/d/19wsqt8cw_0M2i1Xeps5nVfL5FPzKUU5cRW9_Ni1HRao/edit
 English, Portuguese notes, Arial, blue/white, clean media. **21 continuous slides, no appendix, 810 s planned speech** (~13.5 min + transitions). Paper/theory=1–8; dataset=9; metric/examples=10–12; quantization=13; pruning=14; result table=15; Pareto=16–17; scripted simulation=18; live latency=19; conclusions=20; references=21. Google order and all notes checked, changed slides' fresh thumbnails reviewed.

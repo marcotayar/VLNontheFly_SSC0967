@@ -7,14 +7,17 @@ from pptx.enum.shapes import MSO_SHAPE_TYPE
 H=Path(__file__).resolve().parent
 args=argparse.ArgumentParser(description=__doc__)
 args.add_argument("--techniques",action="store_true",help="export current quantization, pruning and results slides")
-mode=args.parse_args().techniques
-OUT=H.parents[1]/("data/slides-google-v3" if mode else "data/slides-google-v2")
+args.add_argument("--rejection",action="store_true",help="export only the right-hand logged rejection card, preserving the left GIF")
+opts=args.parse_args(); mode=opts.techniques; rejection=opts.rejection
+OUT=H.parents[1]/("data/slides-google-v4" if rejection else "data/slides-google-v3" if mode else "data/slides-google-v2")
 OUT.mkdir(parents=True,exist_ok=True)
 P=Presentation(H/"VLN_on_the_Fly_SSC0967.pptx")
 items=[(4,"p18","paper-grounding.png"),(5,"vln_projection_v2","paper-task-bin.png"),
        (6,"vln_motion_v2","paper-setup_clutter.png"),(8,"vln_clutter_v2","paper-planned-flown.png")]
 if mode:
     items=[(13,"vln_quantization_v3",None),(14,"vln_pruning_v3",None),(15,"p9",None)]
+if rejection:
+    items=[(18,"p12",None)]
 def rgb(c):
     return {"red":c[0]/255,"green":c[1]/255,"blue":c[2]/255}
 def placement(sh):
@@ -24,10 +27,11 @@ def placement(sh):
                          "translateX":sh.left,"translateY":sh.top,"unit":"EMU"}}
 for num,pid,asset in items:
     req=[]
-    if pid not in ("p18","p9"):
+    if pid not in ("p18","p9","p12"):
         req.append({"createSlide":{"objectId":pid,"slideLayoutReference":{"predefinedLayout":"BLANK"}}})
     for i,sh in enumerate(P.slides[num-1].shapes):
-        oid=f"v{3 if mode else 2}_{pid}_element_{i}"
+        if rejection and (sh.left < 7*914400 or sh.top >= 7*914400): continue
+        oid=f"v{4 if rejection else 3 if mode else 2}_{pid}_element_{i}"
         pos=placement(sh);pos["pageObjectId"]=pid
         if sh.shape_type==MSO_SHAPE_TYPE.PICTURE:
             req.append({"createImage":{"objectId":oid,"url":str(H/"assets"/asset),"elementProperties":pos}})

@@ -565,7 +565,12 @@
         1.915572166442871,
         0.6572545766830444
       ]
-    ]
+    ],
+    "source_log": "data/mujoco/living-map-reason/planner.log",
+    "raw_map_check": "goal_blocked=1 start_blocked=0 goal_reason=1 start_reason=0",
+    "reason_code_definition": "mira_vln_ego/src/grid_map.cpp occupancyDiagnostic: 0=free, 1=inflated obstacle",
+    "interpretation_limit": "Partial reconstructed geometry may contain artifacts; this does not establish a physical obstacle or sofa inaccessibility.",
+    "slide_representation": "Native text card of logged statuses; not an occupancy-map reconstruction."
   },
   "metric_example": {
     "id": "ArchVizTinyHouseDay_P006_000065_sink",
