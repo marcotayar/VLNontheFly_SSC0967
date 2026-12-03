@@ -1,0 +1,187 @@
+[
+  {
+    "file": "diner-seat-poster.png",
+    "bytes": 404366,
+    "sha256": "37b5702bb5ddc64dd681d593ad279eb86ab81c06f9a6ce9220dcda2485e5cc6f"
+  },
+  {
+    "file": "diner-seat.gif",
+    "bytes": 7477090,
+    "sha256": "7e7d798d5bce273fd6f59afd8e412b6589a0f4e9e7f485a41b9e441a2385c4dc"
+  },
+  {
+    "file": "diner-seat.mp4",
+    "bytes": 1211243,
+    "sha256": "368e81c7fb6d23167f27f6d3728225b6f99923a5204d30870ee89c97778c9d04"
+  },
+  {
+    "file": "examples-4b-int4.png",
+    "bytes": 1593686,
+    "sha256": "0b263da570252b78123d325d84a72173130838e43d1bf04841a1db20f0dc8f35"
+  },
+  {
+    "file": "fridge-miss.png",
+    "bytes": 582609,
+    "sha256": "e050ebc5cf0702036e21da73dded47a389b695d398517913815e62727031e262"
+  },
+  {
+    "file": "fridge-nearby-surface.png",
+    "bytes": 543278,
+    "sha256": "2161e6f00b62968440a3b85a1b51a58267743ac145ecc12715d59a8880a71002"
+  },
+  {
+    "file": "house-bed-poster.png",
+    "bytes": 305117,
+    "sha256": "d668a27800a71dcd38278bc4f93c3dfdf06ce272e9903eb38aaae7c8f110f890"
+  },
+  {
+    "file": "house-bed.gif",
+    "bytes": 6744069,
+    "sha256": "b1f7df82ef82bbcc15cfae95cbc24233a17873dcba8ece1be15bfc3459b91767"
+  },
+  {
+    "file": "house-bed.mp4",
+    "bytes": 885378,
+    "sha256": "5ef0be02a718436e224babc4caaa42f45628013f02de85b63a24ab26e129a830"
+  },
+  {
+    "file": "house-fridge-poster.png",
+    "bytes": 356394,
+    "sha256": "6c4de30415563dd163741d60dba484d8502403d793399115e9cbb5bc07bf2096"
+  },
+  {
+    "file": "house-fridge.gif",
+    "bytes": 6943553,
+    "sha256": "3e8183cd556d0854e74f13de42441b1cff58c1ad35a3db6fe288bfae0b4917a0"
+  },
+  {
+    "file": "house-fridge.mp4",
+    "bytes": 799115,
+    "sha256": "637e77bd8a38a0331c3a4a11ba80e574e39922f68808cac0fbf66c0ff4b14c10"
+  },
+  {
+    "file": "living-turn-poster.png",
+    "bytes": 464583,
+    "sha256": "0395df092d311abf61fadf85d0692427fd0265eedee44c4e6c5e851dc6209d66"
+  },
+  {
+    "file": "living-turn.gif",
+    "bytes": 10004164,
+    "sha256": "abfebaf982a072145b1b95c566e23e6c2813f1021705c7fa63ef7dc26e082d4d"
+  },
+  {
+    "file": "living-turn.mp4",
+    "bytes": 1388002,
+    "sha256": "d96d657718edc2c2e093fd8673b39b636e46ba149ebb94a6cf21a2f71ad0ba65"
+  },
+  {
+    "file": "metric-grid.png",
+    "bytes": 671377,
+    "sha256": "410f9c5e702594ba1c2bca02aef5dbe575b96f8c97c2dbed1c7ba0f2ffae0af3"
+  },
+  {
+    "file": "metric-local-map.png",
+    "bytes": 86158,
+    "sha256": "11732b1731ff85745fac6b727f4a1b27a62190c4bc4ec7e9ae6e80248dd6fd50"
+  },
+  {
+    "file": "paper-DiagramaIMAV2.png",
+    "bytes": 56281,
+    "sha256": "0cbd67d1b180744b41b43dc31827106aec96f0274a65e8ef3acfac7b2657afd6"
+  },
+  {
+    "file": "paper-grounding.png",
+    "bytes": 1867260,
+    "sha256": "437c3529c4c34d496f7ec70f21146ebf90b98dfc33b89cc3c9f8649146591d7d"
+  },
+  {
+    "file": "paper-hero.png",
+    "bytes": 994227,
+    "sha256": "b320255e71a5d254fa15869f83204bb20fc91a9d5ae17d8cb99b62ac1607d6d8"
+  },
+  {
+    "file": "paper-setup_clutter.png",
+    "bytes": 1243001,
+    "sha256": "531a68aaeabab9bc0a78e6b44cd3c3e2b3436224d14223f5a2fa05515a834b9d"
+  },
+  {
+    "file": "paper-setup_open.png",
+    "bytes": 870662,
+    "sha256": "7b31b6665c9ab8605828ca5d2aae44abbf58f1d99d7f5ddafefad1bda847b914"
+  },
+  {
+    "file": "paper-slider_bin.png",
+    "bytes": 4286814,
+    "sha256": "f8f42e7b0d8abd43b5fd2913517296c8c9399e9a07e52ef241cba32f4fa838ff"
+  },
+  {
+    "file": "paper-slider_chair.png",
+    "bytes": 4276525,
+    "sha256": "23a78efd7892c535b3fe44c4979ef4421aec3231051f5721103646c2e989de65"
+  },
+  {
+    "file": "paper-stack.png",
+    "bytes": 145481,
+    "sha256": "454aea3e8a5bedd849dab6e472314307855144662c376cc8420977284000860f"
+  },
+  {
+    "file": "paper-task-bin.png",
+    "bytes": 3730523,
+    "sha256": "397529f6104768818df07e7b52b96ff1d2670a254831f87c35bc022ddf608721"
+  },
+  {
+    "file": "paper-task-chair.png",
+    "bytes": 3671146,
+    "sha256": "e82165a0df2803ae2fb4e9d90284b00dd6dc046e014b52ab5b585718c9e9979b"
+  },
+  {
+    "file": "scripted-simulation-poster.png",
+    "bytes": 33672,
+    "sha256": "9dc8e9329d04243f54dc0a80a585d7be1d57410d99082e8fbb579f1326f12f02"
+  },
+  {
+    "file": "scripted-simulation.gif",
+    "bytes": 1693750,
+    "sha256": "b9fa7cab8a7c540ba97a1a0668f5834dc5aff241c4d9da96e7bd4ea4c3ebfafc"
+  },
+  {
+    "file": "scripted-simulation.mp4",
+    "bytes": 56329,
+    "sha256": "fb28c74960b5e9fc5d512443dc363631b1871a9bacf99b6c4c106fdf40d6a620"
+  },
+  {
+    "file": "scripted-sofa.png",
+    "bytes": 535729,
+    "sha256": "b47bf57190b1edb3353650c09ff8b756352662b789f76dfdc9dd34799f504928"
+  },
+  {
+    "file": "waypoint-pareto-clean.png",
+    "bytes": 39167,
+    "sha256": "8849588f21f11cf9c14a16b14c9703c00dcd82b29cfc1660602af92a1cf1ea02"
+  },
+  {
+    "file": "waypoint-pareto-clean.svg",
+    "bytes": 13235,
+    "sha256": "ffe1c5c67ac17de2278f9371e61cebffe9c92ae1f0f8e9d4f6f219054f39bf7b"
+  },
+  {
+    "file": "waypoint-pareto-vram-clean.png",
+    "bytes": 40320,
+    "sha256": "e25e6cc2d88a124e77f62023c3fa81d28f91dbcce1b70ad827ef04270eae2d84"
+  },
+  {
+    "file": "waypoint-pareto-vram-clean.svg",
+    "bytes": 12802,
+    "sha256": "8c8f79932df34ae8714e36a5b4cb4fe2471fea068415992c4825fd1274ba4b22"
+  },
+  {
+    "file": "waypoint-sr1m-clean.png",
+    "bytes": 23239,
+    "sha256": "fbe4bfec1432196d047fbbf9b8cce48e30a1f94a884a4fb5b34471b49808d34d"
+  },
+  {
+    "file": "waypoint-sr1m-clean.svg",
+    "bytes": 10077,
+    "sha256": "a596ef42aad96251bedf5f8335e7c3275a0e124e3071a90f0a3d94bcb4213169"
+  }
+]

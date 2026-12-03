@@ -1,0 +1,44 @@
+{
+  "slides": 19,
+  "main_slides": 15,
+  "main_route_seconds": 705,
+  "all_editable_text_font": "Arial",
+  "notes_slides": 19,
+  "bounds_check": "passed",
+  "pdf_font_names": [
+    "BAAAAA+ArialMT"
+  ],
+  "animations": [
+    {
+      "slide": 7,
+      "asset": "diner-seat.gif",
+      "frames": 60
+    },
+    {
+      "slide": 7,
+      "asset": "house-fridge.gif",
+      "frames": 60
+    },
+    {
+      "slide": 7,
+      "asset": "house-bed.gif",
+      "frames": 60
+    },
+    {
+      "slide": 12,
+      "asset": "living-turn.gif",
+      "frames": 127
+    }
+  ],
+  "google_import_checked": {
+    "slides": 19,
+    "notes_slides": 19,
+    "animated_gifs_preserved": [
+      60,
+      60,
+      60,
+      127
+    ]
+  },
+  "review": "All slide previews visually inspected; metric lane checked numbers and supplied two note corrections."
+}
