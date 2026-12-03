@@ -15,6 +15,10 @@ Data: the 67 TartanAir V2 pilot cases (`data/tartanair/pilot/manifest.jsonl`; Ar
 
 **Latency** in the table/Pareto comes from a controlled re-run (`eval/run_latency.sh`): the 10 configurations back to back on GPU 1 only, the same 12 cases (`ablation/results/study-waypoints/latency/manifest.jsonl`), 1 warmup + 1 measurement, no other jobs of ours running (machine load 8–17 from the lab's robot stack, recorded in `latency/status.log`). Per-configuration spread is small (e.g. 4B FP16 8.80–9.00 s). The 67-case timings were discarded for latency because they overlapped CPU jobs (same 2B model and tokens: 0.34 vs 0.47 s/token). Pruning zeros dense weights, so it saves neither memory nor time; with 50% pruning the model produces nothing valid and generates up to the 48-token limit.
 
+## Paired significance (same 67 cases, exact McNemar on SR@1 m)
+
+`data/waypoint-eval/paired-tests.json`. 4B FP16 vs INT4 p = 0.45 (5 cases only FP16 hits, 2 only INT4), vs INT8 p = 0.38, vs 20% pruning p = 0.69: **the reductions do not lose significantly**. 4B FP16 vs 2B FP16 p = 0.0003 (21 vs 3) and 4B INT4 vs 2B FP16 p = 0.003: **4B is significantly better**. 67 cases detect large differences only; "no significant difference" is not proof of equivalence.
+
 ## Felipe Tommaselli's metric (path in the cell)
 
 His suggestion (audio 2026-12-02 09:42/09:43): project the recorded future path into the current image and score 1 if it falls in the chosen cell. `eval/path_in_cell.py` projects the camera positions T+1…T+10 (1 s) into the image at T, using the same pose convention as `presentation/render_reference_paths.py`; the score is 1 when the accepted cell contains ≥ 1 projected position. Last column of `technique-table.md`.
