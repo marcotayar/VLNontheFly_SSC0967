@@ -4,6 +4,7 @@
 #include <message_filters/sync_policies/approximate_time.h>
 #include <message_filters/synchronizer.h>
 #include <nav_msgs/msg/odometry.hpp>
+#include <nav_msgs/msg/path.hpp>
 #include <quadrotor_msgs/msg/position_command.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <std_msgs/msg/string.hpp>
@@ -35,6 +36,7 @@ class Planner {
   message_filters::Synchronizer<Policy> sync_;
   rclcpp::Subscription<Goal>::SharedPtr goals_;
   rclcpp::Publisher<Command>::SharedPtr commands_;
+  rclcpp::Publisher<nav_msgs::msg::Path>::SharedPtr debug_paths_;
   rclcpp::Publisher<std_msgs::msg::String>::SharedPtr statuses_;
   rclcpp::TimerBase::SharedPtr timer_;
   GridMap::Ptr map_;
@@ -163,6 +165,25 @@ class Planner {
     duration_ = pos_.getTimeSum();
     if (!std::isfinite(duration_) || duration_ > 60 || !routeClear(0) || !fresh()) return false;
     start_ = node_->now();
+    if (debug_paths_) {
+      nav_msgs::msg::Path path;
+      path.header.frame_id = "odom";
+      path.header.stamp = start_;
+      constexpr double sample_dt = 0.1;
+      for (double t = 0; t < duration_; t += sample_dt) {
+        geometry_msgs::msg::PoseStamped pose;
+        pose.header = path.header;
+        assign(pose.pose.position, pos_.evaluateDeBoorT(t));
+        pose.pose.orientation.w = 1.0;
+        path.poses.push_back(pose);
+      }
+      geometry_msgs::msg::PoseStamped last;
+      last.header = path.header;
+      assign(last.pose.position, pos_.evaluateDeBoorT(duration_));
+      last.pose.orientation.w = 1.0;
+      path.poses.push_back(last);
+      debug_paths_->publish(path);
+    }
     map_updated_ = false;
     return true;
   }
@@ -248,6 +269,8 @@ public:
     sync_.registerCallback(std::bind(&Planner::scan, this, std::placeholders::_1, std::placeholders::_2));
     goals_ = node_->create_subscription<Goal>("/vln/goal", 1, std::bind(&Planner::goal, this, std::placeholders::_1));
     commands_ = node_->create_publisher<Command>("/vln/pos_cmd", 1);
+    if (node_->declare_parameter<bool>("publish_debug_path", false))
+      debug_paths_ = node_->create_publisher<nav_msgs::msg::Path>("/vln/debug_path", 1);
     statuses_ = node_->create_publisher<std_msgs::msg::String>("/vln/goal_status", 10);
     timer_ = node_->create_wall_timer(std::chrono::milliseconds(20), std::bind(&Planner::tick, this));
   }
