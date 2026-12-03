@@ -1,0 +1,97 @@
+#!/usr/bin/env python3
+"""Isolated MuJoCo + ROS gate/planner diagnostic with synthetic grid responses.
+
+The physical plant uses a simplified force-controlled sphere, not a quadrotor.
+The perception response is scripted, not an actual VLM prediction. No hardware.
+"""
+import json
+import math
+import subprocess
+import sys
+import time
+from pathlib import Path
+
+import mujoco
+import numpy as np
+import rclpy
+from rclpy.node import Node
+from rclpy.qos import qos_profile_sensor_data
+from geometry_msgs.msg import PoseStamped
+from nav_msgs.msg import Odometry, Path as RosPath
+from quadrotor_msgs.msg import PositionCommand
+from sensor_msgs.msg import CameraInfo, Image
+from std_msgs.msg import String
+
+ROOT=Path('/workspace');sys.path.insert(0,str(ROOT/'simulation/isaac'));sys.path.insert(0,str(ROOT/'mira_vln/scripts'))
+from ros_bridge import SimulatorBridge
+from region_gate import RegionGate
+
+XML='''<mujoco model="vln_offline_room"><option timestep="0.01" gravity="0 0 -9.81"/><visual><global offwidth="320" offheight="240"/></visual><worldbody>
+<light pos="0 1 4" dir="0 0 -1" diffuse=".8 .8 .8"/>
+<geom name="floor" type="plane" size="4 4 .1" rgba=".48 .48 .43 1"/>
+<geom name="back" type="box" pos="0 4 1.5" size="3 .08 1.5" rgba=".75 .79 .84 1"/>
+<geom name="left" type="box" pos="-3 1 1.5" size=".08 3 1.5" rgba=".75 .79 .84 1"/>
+<geom name="right" type="box" pos="3 1 1.5" size=".08 3 1.5" rgba=".75 .79 .84 1"/>
+<geom name="table" type="box" pos="0 2.8 .4" size=".75 .45 .4" rgba=".35 .25 .17 1"/>
+<geom name="target" type="box" pos="0 2.8 1.04" size=".22 .22 .24" rgba=".08 .3 .85 1"/>
+<body name="drone" pos="0 0 1.2" quat=".7071067812 0 0 .7071067812"><freejoint name="vehicle"/><inertial pos="0 0 0" mass="1" diaginertia=".03 .03 .03"/><geom name="body" type="sphere" size=".12" rgba=".1 .3 .8 1"/><camera name="front" pos="0 0 0" xyaxes="0 -1 0 0 0 1" fovy="65"/></body>
+</worldbody></mujoco>'''
+
+
+def main():
+    output=ROOT/'data/mujoco/pipeline-smoke';output.mkdir(parents=True,exist_ok=True)
+    model=mujoco.MjModel.from_xml_string(XML);data=mujoco.MjData(model);mujoco.mj_forward(model,data)
+    renderer=mujoco.Renderer(model,height=240,width=320)
+    log=open(output/'planner.log','w');planner=subprocess.Popen(['ros2','run','mira_vln_ego','lidar_planner','--ros-args','-r','cloud:=/cloud_registered','-r','odom:=/lio/odometry','--params-file','/workspace/mira_vln/config/lidar_planner.yaml','-p','publish_debug_path:=true'],stdout=log,stderr=subprocess.STDOUT)
+    rclpy.init();bridge=SimulatorBridge();gate=RegionGate();node=Node('mujoco_pipeline_diagnostic')
+    rgbpub=node.create_publisher(Image,'/sim/camera/rgb',qos_profile_sensor_data);depthpub=node.create_publisher(Image,'/sim/camera/depth',qos_profile_sensor_data);infopub=node.create_publisher(CameraInfo,'/sim/camera/info',qos_profile_sensor_data);odompub=node.create_publisher(Odometry,'/sim/odometry',qos_profile_sensor_data);predpub=node.create_publisher(String,'/region_inference/result',10)
+    state={'command':None,'events':[],'paths':[],'goals':[],'trace':[],'frames':0,'contacts':0}
+    def command(msg):state['command']={'position':[msg.position.x,msg.position.y,msg.position.z],'velocity':[msg.velocity.x,msg.velocity.y,msg.velocity.z]}
+    node.create_subscription(PositionCommand,'/sim/vln/position_command',command,10)
+    node.create_subscription(String,'/vln/goal_status',lambda x:state['events'].append({'time_s':time.monotonic()-start,'status':x.data}),10)
+    node.create_subscription(String,'/region_gate/status',lambda x:state['events'].append({'time_s':time.monotonic()-start,'gate':x.data}),10)
+    node.create_subscription(PoseStamped,'/vln/goal',lambda x:state['goals'].append([x.pose.position.x,x.pose.position.y,x.pose.position.z]),10)
+    node.create_subscription(RosPath,'/vln/debug_path',lambda x:state['paths'].append([[p.pose.position.x,p.pose.position.y,p.pose.position.z] for p in x.poses]),10)
+    focal=240/(2*math.tan(math.radians(65)/2));body=mujoco.mj_name2id(model,mujoco.mjtObj.mjOBJ_BODY,'drone')
+    start=time.monotonic();last=start;last_sensor=start;last_trace=start;answer_count=0;initial=data.qpos[:3].copy();pending=[]
+    try:
+        while time.monotonic()-start<30:
+            now=time.monotonic()
+            for _ in range(8):
+                for n in (node,bridge,gate):rclpy.spin_once(n,timeout_sec=0)
+            dt=now-last
+            if dt>=.01:
+                cmd=state['command'];target=np.array(cmd['position']) if cmd else initial;desired_v=np.array(cmd['velocity']) if cmd else np.zeros(3)
+                accel=3*(target-data.qpos[:3])+2*(desired_v-data.qvel[:3]);accel=np.clip(accel,-1.0,1.0)
+                data.xfrc_applied[body,:3]=accel+[0,0,9.81];data.xfrc_applied[body,3:]=0
+                steps=min(int(dt/.01),20)
+                for _ in range(steps):mujoco.mj_step(model,data)
+                last=now
+                state['contacts']+=sum(1 for i in range(data.ncon) if data.contact[i].geom1==mujoco.mj_name2id(model,mujoco.mjtObj.mjOBJ_GEOM,'body') or data.contact[i].geom2==mujoco.mj_name2id(model,mujoco.mjtObj.mjOBJ_GEOM,'body'))
+            if now-last_sensor>=.1:
+                renderer.disable_depth_rendering();renderer.update_scene(data,camera='front');rgb=np.ascontiguousarray(renderer.render())
+                renderer.enable_depth_rendering();renderer.update_scene(data,camera='front');depth=np.ascontiguousarray(renderer.render(),dtype='<f4')
+                stamp=node.get_clock().now().to_msg();im=Image();im.header.stamp=stamp;im.width=320;im.height=240;im.encoding='rgb8';im.step=320*3;im.data=rgb.tobytes()
+                dep=Image();dep.header.stamp=stamp;dep.width=320;dep.height=240;dep.encoding='32FC1';dep.step=320*4;dep.data=depth.tobytes()
+                info=CameraInfo();info.header.stamp=stamp;info.width=320;info.height=240;info.k=[focal,0.,160.,0.,focal,120.,0.,0.,1.]
+                odom=Odometry();odom.header.stamp=stamp;odom.header.frame_id='odom';odom.child_frame_id='base_link';p=data.qpos[:3];q=data.qpos[3:7];odom.pose.pose.position.x,odom.pose.pose.position.y,odom.pose.pose.position.z=map(float,p);odom.pose.pose.orientation.w,odom.pose.pose.orientation.x,odom.pose.pose.orientation.y,odom.pose.pose.orientation.z=map(float,q)
+                rot=np.empty(9);mujoco.mju_quat2Mat(rot,q);bodyvel=rot.reshape(3,3).T@data.qvel[:3];odom.twist.twist.linear.x,odom.twist.twist.linear.y,odom.twist.twist.linear.z=map(float,bodyvel)
+                for pub,msg in [(rgbpub,im),(depthpub,dep),(infopub,info),(odompub,odom)]:pub.publish(msg)
+                if now-start>3 and answer_count<3:pending.append((stamp,now));answer_count+=1
+                from PIL import Image as PILImage
+                PILImage.fromarray(rgb).save(output/f'frame-{state["frames"]:04d}.png');state['frames']+=1;last_sensor=now
+            if pending and now-pending[0][1]>.08:
+                stamp,_=pending.pop(0);payload={'text':'{"region":"CENTER","confidence":0.95}','prompt_mode':'region','stamp_sec':stamp.sec,'stamp_nanosec':stamp.nanosec,'frame_id':'front_camera_optical_frame','image_width':320,'image_height':240};predpub.publish(String(data=json.dumps(payload)))
+            if now-last_trace>=.1:
+                state['trace'].append({'time_s':now-start,'position':data.qpos[:3].tolist(),'velocity':data.qvel[:3].tolist(),'command':state['command']});last_trace=now
+            if any(e.get('status')=='reached' or e.get('status','').startswith(('failed:','rejected:')) for e in state['events']):break
+            time.sleep(.001)
+        state['method']='MuJoCo simplified force-driven sphere, live RGB-D rendering, real ROS gate/planner, scripted CENTER responses; no VLM';state['simulated_time_s']=float(data.time)
+        (output/'result.json').write_text(json.dumps(state,indent=2)+'\n');print(json.dumps({k:state[k] for k in ('method','events','goals','frames','contacts','simulated_time_s')}),flush=True)
+    finally:
+        renderer.close();node.destroy_node();gate.destroy_node();bridge.destroy_node();rclpy.shutdown();planner.terminate()
+        try:planner.wait(timeout=5)
+        except subprocess.TimeoutExpired:planner.kill();planner.wait()
+        log.close()
+
+if __name__=='__main__':main()

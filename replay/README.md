@@ -35,3 +35,18 @@ python3 replay/render.py
 ```
 
 The script overwrites the replay result files; save earlier results before repeating. A fuller evaluation needs longer streams at the dataset rate, actual inference or explicitly modeled true latency, more representative and independently reviewed samples, quantitative metric definitions appropriate to the task, and real lidar/vehicle calibration or an explicitly validated simulator. A planner status of `accepted` is not equivalent to reaching the goal.
+
+## Kinematic closed-loop diagnostic
+
+`replay/closed_loop_diagnostic.py` provides a CPU-only, isolated planner/controller integration check using the accepted goal and frame 5 point cloud from the continuous house diagnostic. It bypasses the VLM and gate, republishes one frozen world-frame RGB-D cloud, and feeds the planner odometry from a bounded point-vehicle controller that follows position and velocity commands. The controller is an idealized kinematic model, not a drone flight dynamics model; the cloud is not raycast from the simulated positions, attitude is fixed, and unknown or newly visible obstacles are not modeled. Never connect this diagnostic to a physical robot.
+
+On the local run the planner accepted and reported `reached` after about 3.89 s; initial goal distance 0.582 m, final simulated distance 0.00022 m, and sampled command-to-position error at most 0.0041 m. The small error reflects the idealized controller and should not be interpreted as real flight accuracy or collision safety. Raw trace, statuses and path: `data/replay/results/ArchVizTinyHouseDay-fridge-kinematic/result.json`. This is a component integration check, not full pipeline validation. A proper next step is a responsive simulator with drone dynamics and sensor observations rendered or raycast from each simulated pose, followed by evaluation of obstacle clearance, tracking and goal completion.
+
+After generating the house continuous data as described in `presentation/README.md`, reproduce without GPU access:
+
+```bash
+docker run --rm --network none --user "$(id -u):$(id -g)" \
+  -e HOME=/tmp -e ROS_LOG_DIR=/tmp/ros-closed-loop -e ROS_DOMAIN_ID=140 \
+  -v "$PWD:/workspace" -w /workspace vln-on-the-fly:visualization \
+  python3 replay/closed_loop_diagnostic.py
+```

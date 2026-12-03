@@ -36,6 +36,16 @@ bool GridMap::getInflateOccupancy(const Vec &p) const {
   return c.inflated || c.evidence >= 0 || stamp_ms_ - c.last_free > free_memory_ms_;
 }
 
+// Diagnostic only: 0 free, 1 inflated obstacle, 2 unknown, 3 stale, 4 outside map.
+int GridMap::occupancyDiagnostic(const Vec &p) const {
+  if (!initialized_ || !contains(p)) return 4;
+  const Cell &c = cells_[offset(index(p))];
+  if (c.inflated) return 1;
+  if (c.evidence >= 0) return 2;
+  if (stamp_ms_ - c.last_free > free_memory_ms_) return 3;
+  return 0;
+}
+
 bool GridMap::beginScan(const Vec &sensor, uint32_t stamp_ms) {
   if (!initialized_) lower_ = sensor - (size_.cast<double>().array() / 2.0 + 0.5).matrix() * resolution_;
   if (!contains(sensor)) return false;

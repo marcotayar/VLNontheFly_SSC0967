@@ -194,7 +194,12 @@ class Planner {
     const Vec target = xyz(msg->pose.position);
     const double d = (target - position_).norm();
     if (!target.allFinite() || d > max_goal_) { status("rejected:outside_local_horizon"); return; }
-    if (map_->getInflateOccupancy(target) || map_->getInflateOccupancy(position_)) { status("rejected:unknown_or_occupied"); return; }
+    const bool target_blocked = map_->getInflateOccupancy(target);
+    const bool position_blocked = map_->getInflateOccupancy(position_);
+    if (target_blocked || position_blocked) {
+      RCLCPP_INFO(node_->get_logger(), "goal map check: goal_blocked=%d start_blocked=%d goal_reason=%d start_reason=%d", target_blocked, position_blocked, map_->occupancyDiagnostic(target), map_->occupancyDiagnostic(position_));
+      status("rejected:unknown_or_occupied"); return;
+    }
     if (d <= tolerance_ && velocity_.norm() <= 0.15) { status("accepted"); status("reached"); return; }
     goal_ = target;
     if (!plan()) { status("rejected:no_safe_trajectory"); return; }

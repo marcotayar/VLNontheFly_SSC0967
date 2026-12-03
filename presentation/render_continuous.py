@@ -4,6 +4,7 @@
 The camera follows recorded poses, not planner commands. A path is removed as
 soon as the planner reports failure or completion. No predictions are invented.
 """
+import argparse
 import json
 import subprocess
 import zipfile
@@ -13,27 +14,32 @@ import cv2
 import numpy as np
 
 ROOT = Path(__file__).resolve().parents[1]
-RECORDS = ROOT / 'data/replay/results/AmericanDiner-seat-continuous/ros-results.json'
-DATA = ROOT / 'data/tartanair/raw/AmericanDiner/Data_easy'
 OUT = ROOT / 'data/presentation'
-BASE = 'AmericanDiner/Data_easy/P005'
 
 
 def render():
-    records = json.loads(RECORDS.read_text())
+    parser = argparse.ArgumentParser()
+    parser.add_argument('--result', default='AmericanDiner-seat-continuous')
+    parser.add_argument('--environment', default='AmericanDiner')
+    parser.add_argument('--trajectory', default='P005')
+    parser.add_argument('--name', default='diner-continuous-planner')
+    args = parser.parse_args()
+    records = json.loads((ROOT / 'data/replay/results' / args.result / 'ros-results.json').read_text())
+    data = ROOT / 'data/tartanair/raw' / args.environment / 'Data_easy'
+    base = f'{args.environment}/Data_easy/{args.trajectory}'
     OUT.mkdir(parents=True, exist_ok=True)
-    tmp = OUT / 'diner-continuous-planner-tmp.mp4'
+    tmp = OUT / (args.name + '-tmp.mp4')
     writer = cv2.VideoWriter(str(tmp), cv2.VideoWriter_fourcc(*'mp4v'), 10, (640, 640))
     if not writer.isOpened():
         raise RuntimeError('Could not open video writer')
     active = []
     stats = []
     try:
-        with zipfile.ZipFile(DATA / 'image_lcam_front.zip') as images, zipfile.ZipFile(DATA / 'depth_lcam_front.zip') as depths:
+        with zipfile.ZipFile(data / 'image_lcam_front.zip') as images, zipfile.ZipFile(data / 'depth_lcam_front.zip') as depths:
             for rec in records:
                 i = rec['frame']
-                image = cv2.imdecode(np.frombuffer(images.read(f'{BASE}/image_lcam_front/{i:06d}_lcam_front.png'), np.uint8), cv2.IMREAD_COLOR)
-                raw = cv2.imdecode(np.frombuffer(depths.read(f'{BASE}/depth_lcam_front/{i:06d}_lcam_front_depth.png'), np.uint8), cv2.IMREAD_UNCHANGED)
+                image = cv2.imdecode(np.frombuffer(images.read(f'{base}/image_lcam_front/{i:06d}_lcam_front.png'), np.uint8), cv2.IMREAD_COLOR)
+                raw = cv2.imdecode(np.frombuffer(depths.read(f'{base}/depth_lcam_front/{i:06d}_lcam_front_depth.png'), np.uint8), cv2.IMREAD_UNCHANGED)
                 depth = raw.view('<f4').squeeze()
                 if rec.get('debug_paths'):
                     active = rec['debug_paths'][-1:]
@@ -62,9 +68,9 @@ def render():
                 writer.write(image)
     finally:
         writer.release()
-    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(tmp), '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(OUT / 'diner-continuous-planner.mp4')], check=True)
+    subprocess.run(['ffmpeg', '-v', 'error', '-y', '-i', str(tmp), '-c:v', 'libx264', '-crf', '17', '-pix_fmt', 'yuv420p', '-movflags', '+faststart', str(OUT / (args.name + '.mp4'))], check=True)
     tmp.unlink()
-    (OUT / 'diner-continuous-planner-frames.json').write_text(json.dumps(stats, indent=2) + '\n')
+    (OUT / (args.name + '-frames.json')).write_text(json.dumps(stats, indent=2) + '\n')
     print(f'{len(stats)} frames; {sum(s["active_path"] for s in stats)} with an active plan; {sum(s["visible_samples"] > 0 for s in stats)} with visible points')
 
 

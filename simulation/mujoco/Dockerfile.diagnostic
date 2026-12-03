@@ -1,0 +1,5 @@
+FROM vln-mujoco:local
+USER root
+COPY mira_vln_ego /opt/vln_ws/src/mira_vln_ego
+WORKDIR /opt/vln_ws
+RUN . /opt/ros/humble/setup.sh && colcon build --executor sequential --packages-select mira_vln_ego

@@ -14,6 +14,7 @@ public:
   GridMap(double resolution, Id dimensions, double radius, unsigned free_memory_ms);
   double getResolution() const { return resolution_; }
   bool getInflateOccupancy(const Vec &p) const;
+  int occupancyDiagnostic(const Vec &p) const;
   bool beginScan(const Vec &sensor, uint32_t stamp_ms);
   void ray(const Vec &origin, const Vec &end, bool hit);
   void finishScan(const Vec &body);
