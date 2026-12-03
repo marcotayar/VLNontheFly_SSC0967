@@ -14,7 +14,8 @@ doc=pymupdf.open(H/"VLN_on_the_Fly_SSC0967.pdf")
 preview=H/"preview";preview.mkdir(exist_ok=True)
 for i,page in enumerate(doc):
     page.get_pixmap(matrix=pymupdf.Matrix(1.3,1.3)).save(preview/f"slide-{i+1:02}.png")
-for first,last in [(0,10),(10,19)]:
+for old in H.glob("contact-sheet-*.jpg"): old.unlink()
+for first,last in [(0,10),(10,21)]:
     sheet=Image.new("RGB",(1500,450*((last-first+1)//2)),"#e2e2e2")
     draw=ImageDraw.Draw(sheet)
     for k,i in enumerate(range(first,last)):
@@ -58,7 +59,7 @@ show(Number(location.hash.slice(1)||1)-1);
 </script></html>"""
 (H/"index.html").write_text(template.replace("__SLIDES__","\n".join(sections)).replace("__METADATA__",json.dumps(deck["slides"],ensure_ascii=False).replace("</","<\\/")))
 ppt=Presentation(H/"VLN_on_the_Fly_SSC0967.pptx")
-assert len(doc)==len(ppt.slides)==19
+assert len(doc)==len(ppt.slides)==len(deck["slides"])==21
 fonts=set()
 for i,s in enumerate(ppt.slides,1):
     assert s.notes_slide.notes_text_frame.text.strip(),("missing notes",i)
@@ -83,11 +84,11 @@ assets=[{"file":p.name,"bytes":p.stat().st_size,
          "sha256":hashlib.sha256(p.read_bytes()).hexdigest()}
         for p in sorted((H/"assets").iterdir()) if p.is_file()]
 (H/"assets-manifest.json").write_text(json.dumps(assets,indent=2)+"\n")
-qa={"slides":19,"main_slides":deck["main_slides"],"main_route_seconds":deck["main_duration_seconds"],
-    "all_editable_text_font":"Arial","notes_slides":19,"bounds_check":"passed",
+qa={"slides":len(ppt.slides),"main_slides":deck["main_slides"],"main_route_seconds":deck["main_duration_seconds"],
+    "all_editable_text_font":"Arial","notes_slides":len(ppt.slides),"bounds_check":"passed",
     "pdf_font_names":sorted({f[3] for pg in doc for f in pg.get_fonts()}),
-    "animations":animated,"google_import_checked":{"slides":19,"notes_slides":19,
+    "animations":animated,"google_import_checked":{"slides":len(ppt.slides),"notes_slides":len(ppt.slides),
     "animated_gifs_preserved":[60,60,60,127]},
-    "review":"All slide previews visually inspected; metric lane checked numbers and supplied two note corrections."}
+    "review":"All slide previews visually inspected; Google order and all notes checked. New technique slides and revised table reviewed as native Google thumbnails; metric lane checked interventions against runner and metadata."}
 (H/"validation.json").write_text(json.dumps(qa,indent=2)+"\n")
 print(json.dumps(qa,indent=2))

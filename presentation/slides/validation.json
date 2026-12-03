@@ -1,9 +1,9 @@
 {
-  "slides": 19,
-  "main_slides": 19,
-  "main_route_seconds": 725,
+  "slides": 21,
+  "main_slides": 21,
+  "main_route_seconds": 810,
   "all_editable_text_font": "Arial",
-  "notes_slides": 19,
+  "notes_slides": 21,
   "bounds_check": "passed",
   "pdf_font_names": [
     "BAAAAA+ArialMT"
@@ -25,14 +25,14 @@
       "frames": 60
     },
     {
-      "slide": 16,
+      "slide": 18,
       "asset": "living-turn.gif",
       "frames": 127
     }
   ],
   "google_import_checked": {
-    "slides": 19,
-    "notes_slides": 19,
+    "slides": 21,
+    "notes_slides": 21,
     "animated_gifs_preserved": [
       60,
       60,
@@ -40,7 +40,5 @@
       127
     ]
   },
-  "review": "All slide previews visually inspected; metric lane checked numbers and supplied two note corrections.",
-  "revision": "Single continuous route; grid promoted; paper geometry, planning and clutter flight results added.",
-  "google_order_and_notes_checked": true
+  "review": "All slide previews visually inspected; Google order and all notes checked. New technique slides and revised table reviewed as native Google thumbnails; metric lane checked interventions against runner and metadata."
 }

@@ -211,7 +211,11 @@ text(s,"6 trials: 3 reached · 1 stopped short · 2 held position",.8,6.5,11.9,.
 s=slide("Our study: recorded scenes and model reductions",ours,
 """[0:45] Usamos 67 casos já amostrados, 18 classes, de AmericanDiner e ArchVizTinyHouseDay.
 Todos os dez modelos recebem os mesmos casos, prompt e decoding greedy.
-FP16, bitsandbytes INT8, NF4 INT4 e magnitude pruning 20/50% sem retreino.
+2B e 4B são checkpoints pré-treinados distintos da família Qwen3.5: cerca de 2 e 4 bilhões de parâmetros.
+Não obtivemos o 2B podando o 4B e não fizemos distillation.
+Dentro de cada checkpoint, testamos FP16, bitsandbytes INT8, NF4 e magnitude pruning 20/50% sem retreino.
+Os percentuais da poda se aplicam apenas às matrizes lineares elegíveis dos blocos de linguagem.
+O prompt, a geometria e os casos são os mesmos; somente a configuração do modelo muda.
 Desktop RTX A2000 12GB; não é o motor TensorRT do Jetson.
 Amostra automática de dois ambientes, sem revisão independente completa e sem alvo ausente.
 Os três vídeos posteriores são sequências qualitativas separadas; não somar seus frames aos 67 casos.""",45)
@@ -219,8 +223,9 @@ picture(s,"house-fridge-poster.png",.75,1.45,4.5,4.35)
 picture(s,"diner-seat-poster.png",5.55,1.45,4.5,4.35)
 text(s,"ArchVizTinyHouseDay",.85,5.95,4.4,.35,19,c=BLUE)
 text(s,"AmericanDiner",5.65,5.95,4.4,.35,19,c=BLUE)
-text(s,"67 cases\n2 environments\n18 classes",10.45,2.0,2.35,2.2,25,True,BLUE)
-text(s,"2B / 4B · FP16 / INT8 / INT4 · pruning 20% / 50%",.8,6.55,11.8,.3,20)
+text(s,"67 cases\n2 environments\n18 classes",10.1,2.0,2.7,2.2,23,True,BLUE)
+text(s,"2B vs 4B: model size in billions of parameters",.8,6.3,11.8,.35,21,True,BLUE)
+text(s,"Two pretrained checkpoints; precision and pruning vary within each",.8,6.6,11.8,.24,15,c=GRAY)
 
 s=slide("Does the selected cell produce a coherent 3D point?",ours+" · sink, P006 frame 65 · camera X/Z projection",
 """[1:00] A célula BOTTOM-CENTER do 4B INT4 é mostrada em azul na imagem da pia.
@@ -264,6 +269,65 @@ picture(s,"fridge-miss.png",7.25,1.3,5.25,4.95)
 text(s,"Passes the distance threshold",.9,6.32,5.8,.4,21,c=BLUE)
 text(s,"Fails the distance threshold",7.35,6.32,5.4,.4,21,c=BLUE)
 
+# Teach the interventions before showing their outcomes.
+s=slide("Quantization: same checkpoint, fewer bits per weight",
+"Implementation: ablation/run.py · Transformers / bitsandbytes · numerical example is illustrative",
+"""[0:55] Conectar com a aula: quantização reduz a precisão da representação, sem remover parâmetros.
+FP16 é a referência, 16 bits por peso em ponto flutuante; aqui não é FP32.
+As barras contam bits de UM peso elegível: não representam toda a memória da GPU.
+INT8 usa load_in_8bit=True: LLM.int8 do bitsandbytes, com caminho FP16 para outliers.
+O exemplo abaixo é quantização simétrica escalar ilustrativa: q=round(w/s), reconstrução s*q.
+Com s=0,02, w=0,83 vira q=42 e aproximação0,84. Não são valores extraídos do modelo nem a escala real do backend.
+NF4 usa um código de4 bits entre16 níveis não uniformes, mais escala do bloco.
+Nosso bnb_4bit_compute_dtype é FP16: os pesos são decodificados para cálculo em FP16.
+O rótulo INT4 da tabela é abreviação para NF4; não significa toda a inferência com aritmética inteira de4bits.
+A conversão usa as camadas lineares suportadas pelo backend, com as exclusões padrão;\nseu escopo é diferente da poda restrita aos blocos de linguagem. Não fizemos auditoria módulo a módulo do encoder visual.\nA conversão é no carregamento, depois do pré-treino: sem QAT, calibração supervisionada ou fine-tuning.
+Normas, metadados, ativações e partes não convertidas também ocupam memória; não prometer redução exata2x/4x do total.
+Fonte técnica: https://huggingface.co/docs/transformers/en/quantization/bitsandbytes""",55)
+text(s,"Weight storage",.8,1.35,5.7,.35,18,True,GRAY)
+text(s,"Execution in this experiment",7.3,1.35,5.2,.35,18,True,GRAY)
+for y,label,bits,desc in [
+    (2.05,"FP16",16,"16-bit floating point reference"),
+    (3.30,"INT8",8,"Scaled integers + FP16 outlier path"),
+    (4.55,"NF4",4,"16-level codebook → FP16 compute")]:
+    text(s,label,.8,y,1.35,.42,23,True,BLUE)
+    for b in range(bits): rect(s,2.3+b*.23,y+.03,.18,.32,BLUE)
+    text(s,str(bits)+" bits",6.15,y,.95,.36,18,c=GRAY)
+    text(s,desc,7.3,y,5.2,.6,20)
+line(s,.8,5.45,12.55,5.45)
+text(s,"INT8 toy example:  0.83 → 42 × 0.02 → 0.84",.85,5.78,11.7,.5,23,True,BLUE)
+text(s,"Quantize on load · no fine-tuning · same parameter count",.85,6.48,11.7,.38,20,c=GRAY)
+
+s=slide("Pruning: set small weights to zero",
+"Implementation: ablation/run.py · per-layer unstructured magnitude pruning · toy matrix, not measured weights",
+"""[0:50] Conectar com a máscara de pesos vista na aula. Mostrar uma matriz de dez pesos.
+Na poda20%, ordenamos os módulos dos pesos e zeramos os dois menores: -0,02 e0,06.
+A máscara é0 quando |w|<=limiar do percentil e1 nos demais; W_podado=W*mask elemento a elemento.
+O limiar é calculado SEPARADAMENTE em cada matriz linear dos blocos language_model.layers.
+20% e50% são frações dessas matrizes elegíveis; não de todos os parâmetros do VLM.
+Empates no limiar podem zerar ligeiramente mais pesos. O encoder visual não é alvo desta regra.
+Aplicamos uma única vez após carregar em FP16, sem treino ou recuperação depois da poda.
+Os tensores continuam do mesmo tamanho, em formato denso FP16. Não removemos camadas, canais ou neurônios.
+Não há armazenamento esparso nem kernels esparsos. Logo, introduzir zeros não gera economia automática de memória/tempo.
+A aula também mostra poda durante treinamento e pipelines que recuperam acurácia; nosso teste é uma intervenção mais simples.
+50% usa a mesma regra com limiar maior; as respostas válidas colapsaram neste teste.
+Precisaríamos outro estudo de fine-tuning/estrutura/kernels para avaliar uma implementação de poda eficiente.""",50)
+text(s,"Before",.85,1.45,5.2,.45,23,True,BLUE)
+text(s,"After 20% magnitude pruning",7.1,1.45,5.35,.45,23,True,BLUE)
+weights=[["0.80","−0.02","0.40","−1.20","0.06"],["−0.70","0.30","0.50","−0.10","0.90"]]
+for x,pruned in [(.85,False),(7.1,True)]:
+    for r,row in enumerate(weights):
+        for c,value in enumerate(row):
+            chosen=(r,c) in [(0,1),(0,4)]
+            xx=x+c*1.03; yy=2.28+r*.85
+            rect(s,xx,yy,.96,.72,BLUE if chosen and pruned else PALE)
+            text(s,"0" if chosen and pruned else value,xx,yy+.17,.96,.4,21,chosen,
+                 "FFFFFF" if chosen and pruned else BLUE if chosen else INK,PP_ALIGN.CENTER)
+text(s,"→",6.14,2.8,.6,.6,32,True,BLUE,PP_ALIGN.CENTER)
+text(s,"Zero the smallest |weights| in each eligible matrix",.9,4.35,11.6,.5,24,True,BLUE)
+text(s,"20% / 50%: language-block linear weights only",.9,5.18,11.6,.45,21)
+text(s,"Same dense FP16 tensors · no retraining · no sparse kernels",.9,6.18,11.6,.45,21,c=GRAY)
+
 s=slide("How much quality survives model reduction?",ours+" · 67 paired cases; latency: 12 cases/config; memory: peak PyTorch allocation",
 """[1:05] Comparar 2B e4B FP16: 37% versus64%. Usar acaso29% e sempre centro34% como referências.
 No4B, INT4:60% vs64%, 3,50GiB vs8,67GiB; queda observada4p.p. e economia60%.
@@ -274,9 +338,10 @@ Intervalos são Wilson95%; casos correlacionados por cena/classes e amostra pequ
 McNemar exato FP16 vsINT4 p=0,45; ausência de significância não demonstra equivalência.
 Dados completos de dez variantes ficam no arquivo results.csv do projeto.""",65)
 keys=["2b-fp16","4b-fp16","4b-prune20","4b-prune50","4b-int8","4b-int4"]
-data=[[name(k),pct(ROWS[k])+" ["+ci(ROWS[k])+"]",
+data=[[name(k)+(" (FP16)" if "prune" in k else ""),pct(ROWS[k])+" ["+ci(ROWS[k])+"]",
        f'{ROWS[k]["median_latency_s"]:.1f}',f'{ROWS[k]["peak_vram_gib"]:.2f}'] for k in keys]
-table(s,["Qwen3.5 variant","SR@1 m [95% CI]","Latency (s)","VRAM (GiB)"],data,.65,1.40,[4.3,3.4,2.05,2.2],.68,20,5)
+table(s,["Qwen3.5 variant","SR@1 m [95% CI]","Latency (s)","VRAM (GiB)"],data,.65,1.32,[4.65,3.15,1.95,2.2],.66,19,5)
+text(s,"Pruning %: eligible language weights zeroed; tensors stay dense.",.8,6.12,11.8,.28,15,c=GRAY)
 text(s,"Random cell: 29%     Always CENTER: 34%     Best cell: 88%",.8,6.48,11.8,.38,19,c=GRAY)
 
 def pareto_slide(title,stem,axis,notes,seconds):
@@ -379,9 +444,9 @@ for i,(title,subtitle,url) in enumerate(refs):
     text(s,subtitle,.85,y+.55,11.7,.45,19,c=GRAY)
 
 
-# One continuous 19-slide route; no backup/appendix section.
-route_seconds=[20,30,40,40,50,60,40,45,35,50,40,25,55,45,35,45,25,35,10]
-assert len(P.slides)==len(route_seconds)==19
+# One continuous route; no backup/appendix section.
+route_seconds=[20,30,40,40,50,60,40,45,40,50,40,25,55,50,45,35,30,45,25,35,10]
+assert len(P.slides)==len(route_seconds)==21
 for i,(meta,seconds) in enumerate(zip(slides_meta,route_seconds)):
     meta["seconds"]=seconds
     meta["appendix"]=False
@@ -392,7 +457,7 @@ P.save(HERE/"VLN_on_the_Fly_SSC0967.pptx")
 (HERE/"deck.json").write_text(json.dumps({"slides":slides_meta,"animations":animations,
     "main_slides":len(P.slides),"main_duration_seconds":sum(x["seconds"] for x in slides_meta)},
     ensure_ascii=False,indent=2)+"\n")
-notes=["# Speaker notes\n\nMain route: "+str(len(P.slides))+" slides, "+str(sum(x["seconds"] for x in slides_meta))+" seconds (about 12 minutes, plus transitions).\n"]
+notes=["# Speaker notes\n\nMain route: "+str(len(P.slides))+" slides, "+str(sum(x["seconds"] for x in slides_meta))+" seconds (about 13.5 minutes, plus transitions).\n"]
 for x in slides_meta:
     notes.append(f'## {x["number"]}. {x["title"]}\n\n{x["notes_pt"]}\n')
 (HERE/"speaker-notes.md").write_text("\n".join(notes))

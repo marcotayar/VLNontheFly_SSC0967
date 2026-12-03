@@ -1,20 +1,27 @@
 # Slides handoff — 2026-12-03
 
-**Active work:** user asked to promote useful appendix content and add paper/theory like the KAN talk. Revision is completed locally and in the SAME Google deck. The remaining step is user review. No new experiments required.
+**State:** completed revision explaining what each reduction changes, using the user's three Bonato lecture decks as teaching references. Same Google deck updated; local sources/PPTX/PDF/browser version synchronized. No experiments pending. Await user review.
 
-**Canonical deck:** https://docs.google.com/presentation/d/19wsqt8cw_0M2i1Xeps5nVfL5FPzKUU5cRW9_Ni1HRao/edit
-English, 10–15 minutes, Arial, blue/white, little text in media; Portuguese notes. Now **19 continuous slides, no appendix**, 725 seconds planned speech. Grid=4, backprojection=5, supervisor/EGO-Planner/RAPTOR=6, published flights=7, planned-vs-flown Figure5/Table5=8; own study follows. Dataset GIFs=11; scripted turning simulation=16. Google order, notes and Arial were checked; new slide thumbnails reviewed.
+**Google:** https://docs.google.com/presentation/d/19wsqt8cw_0M2i1Xeps5nVfL5FPzKUU5cRW9_Ni1HRao/edit
+English, Portuguese notes, Arial, blue/white, clean media. **21 continuous slides, no appendix, 810 s planned speech** (~13.5 min + transitions). Paper/theory=1–8; dataset=9; metric/examples=10–12; quantization=13; pruning=14; result table=15; Pareto=16–17; scripted simulation=18; live latency=19; conclusions=20; references=21. Google order and all notes checked, changed slides' fresh thumbnails reviewed.
 
-**Files:** presentation/slides/{build_deck.py,render_bundle.py,prepare_assets.py,export_google_updates.py,deck.json,speaker-notes.md,evidence.json,results.csv,README.md,google-slides.json,validation.json}; PPTX/PDF/index.html/assets/preview/contact sheets are generated and committed with source.
+**Current intervention explanation (verified ablation/run.py and metrics-lane metadata):**
+- 2B/4B = separate pretrained checkpoints; B means billions of parameters, not pruning/distillation.
+- FP16 baseline; INT8 = bitsandbytes LLM.int8 mixed precision, FP16 outlier path.
+- NF4 = 4-bit nonuniform codebook weight storage, per-block scale, FP16 compute. No fine-tuning/QAT; quantize on load.
+- Pruning20/50 = per-matrix magnitude threshold ONLY language_model.layers linear weights. Dense FP16 tensors stay same size, no retraining/sparse kernels. Percentages are not whole-VLM fractions. Quantization module scope differs; don't claim audited vision conversion.
+- Slides13/14 use original toy examples, not measured weights. Table now labels pruning as FP16.
+
+**Files:** presentation/slides/{build_deck.py,render_bundle.py,export_google_updates.py,deck.json,speaker-notes.md,evidence.json,results.csv,README.md,google-slides.json,validation.json}; generated PPTX (~47 MB), PDF, index.html, assets, previews and two contact sheets.
 Build:
     PYTHONPATH=/tmp/vln-slides-deps python3 /home/hipolito/VLNontheFly_SSC0967/presentation/slides/build_deck.py
     PYTHONPATH=/tmp/vln-slides-deps python3 /home/hipolito/VLNontheFly_SSC0967/presentation/slides/render_bundle.py
-Paper cached /tmp/vln-slides-paper.pdf; crop paper-planned-flown.png is new. sys_os_* tools work; exec_command fails bwrap.
+Exporter --techniques writes batches in ignored data/slides-google-v3/ (not automatic synchronization). sys_os_* works; exec_command fails bwrap. Paper cached /tmp/vln-slides-paper.pdf.
 
-**Git:** branch tartanair-replay-ablation. Previous slides commit88edcbe, simulation b0f4b34, metrics6344412. Revision is saved in the latest commit touching this directory; use git log -1 -- presentation/slides. Stage only presentation/slides/. Author via git -c: Matheus Hipólito Carvalho <102363489+MHC-CodeSmith@users.noreply.github.com>, no trailers. Never commit unrelated PRIVATE docs/FELIPE_AUDIO_TRANSCRIPTION.md. No push requested here.
+**Git:** tartanair-replay-ablation. Earlier slides88edcbe, paper revision4252da8. New revision is latest commit touching presentation/slides. Stage only presentation/slides/. Author via git -c user.name='Matheus Hipólito Carvalho' -c user.email='102363489+MHC-CodeSmith@users.noreply.github.com'. No trailers. Never commit unrelated PRIVATE docs/FELIPE_AUDIO_TRANSCRIPTION.md. No push requested.
 
-**Source of truth / limits:** paper https://arxiv.org/pdf/2609.20191. Paper:13/15open flights;0.79sJetsonTensorRT. Clutter6attempts:3reached,1stoppedshort,2held; Table5 is FOUR executed runs, mean goal9.75cm/tracking17.6cm;36.3cm is mean of per-runp90s. Our67caseproxy measures surface()point→nearestGTclass BEFORE standoff/planning, not flight. 4BFP16=64%,8.9s,8.67GiB;INT4=60%,8.6s,3.50GiB. No equivalence claim. Latency12cases/config, ONE warmup/config; shared workstation. Full details in README/evidence.
-Dataset GIFs are offline geometry, not planner/executed paths; simulation uses scripted cell, simplified sphere, experimental yaw and partial noncolliding reconstruction. The metrics lane already reviewed raw figures and judged evidence sufficient for course.
+**Evidence limits:** paper13/15open flights,0.79sJetsonTensorRT; clutter6attempts but Table5 FOURexecutedruns, means goal9.75cm/tracking17.6cm,36.3cm mean of per-runp90s.
+Our67caseproxy = surface() point to nearest GT class BEFORE standoff/planning, not flight. 4BFP16=64%,8.9s,8.67GiB;INT4=60%,8.6s,3.50GiB; no equivalence claim. Latency12cases/config, ONE warmup/config, shared workstation. Full snapshot in evidence/README. DatasetGIFs show offline geometry; simulation has scripted cell, simplified sphere, experimental yaw and partial noncolliding reconstruction. Metrics lane judges evidence sufficient for course.
 
-**Google IDs:** order = p1,p2,p3,p18,vln_projection_v2,vln_motion_v2,p4,vln_clutter_v2,p5,p6,p7,p8,p9,p10,p11,p12,p13,p14,p15. Removed p16,p17,p19. Export batches/thumbnails in ignored data/slides-google-v2/. Original notes IDs pN:notes_i3; query new IDs.
-API traps: image/shape sizes normalize—read actual size before absolute scaling. Use outline.outlineFill.solidFill. Empty new notes cannot deleteText ALL; insert directly. Sidecar image_uris supports one local image path/call. Fresh thumbnails downloaded via urllib+view_image. Mean label in clutter table was widened to0.95in to avoid wrapping.
+**Google IDs, in order:** p1,p2,p3,p18,vln_projection_v2,vln_motion_v2,p4,vln_clutter_v2,p5,p6,p7,p8,vln_quantization_v3,vln_pruning_v3,p9,p10,p11,p12,p13,p14,p15.
+API traps: read normalized element.size before absolute scaling; outline.outlineFill.solidFill; empty new notes cannot deleteText ALL. image_uris supports one local image path/call. Signed thumbnail URLs stay ignored. Read fresh deck before edits to preserve user's changes.
